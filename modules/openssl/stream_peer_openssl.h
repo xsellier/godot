@@ -81,8 +81,16 @@ private:
 
 	Ref<StreamPeer> base;
 
+	enum {
+		HANDSHAKE_TIMEOUT_MSEC = 5000,
+	};
+
+	uint32_t handshake_start_msec;
+
 	static StreamPeerSSL *_create_func();
 	void _print_error(int err);
+	Error _do_handshake();
+	void _free_ssl();
 
 	static Vector<X509 *> certs;
 
@@ -95,6 +103,7 @@ public:
 	virtual Error accept(Ref<StreamPeer> p_base);
 	virtual Error connect(Ref<StreamPeer> p_base, bool p_validate_certs = false, const String &p_for_hostname = String());
 	virtual Status get_status() const;
+	virtual void poll();
 
 	virtual void disconnect();
 

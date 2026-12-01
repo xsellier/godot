@@ -49,13 +49,22 @@ protected:
 	friend class Main;
 	static bool initialize_certs;
 
+	bool blocking_handshake;
+
 public:
 	enum Status {
 		STATUS_DISCONNECTED,
 		STATUS_CONNECTED,
 		STATUS_ERROR_NO_CERTIFICATE,
-		STATUS_ERROR_HOSTNAME_MISMATCH
+		STATUS_ERROR_HOSTNAME_MISMATCH,
+		STATUS_HANDSHAKING
 	};
+
+	void set_blocking_handshake_enabled(bool p_enabled);
+	bool is_blocking_handshake_enabled() const;
+
+	// Advances a non-blocking handshake, no-op otherwise
+	virtual void poll() {}
 
 	virtual Error accept(Ref<StreamPeer> p_base) = 0;
 	virtual Error connect(Ref<StreamPeer> p_base, bool p_validate_certs = false, const String &p_for_hostname = String()) = 0;

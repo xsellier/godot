@@ -30,6 +30,8 @@
 
 #include "stream_peer_openssl.h"
 
+#include "os/os.h"
+
 // Compatibility with OpenSSL 1.1.0.
 #if OPENSSL_VERSION_NUMBER >= 0x10100000L
 #define BIO_set_num(b, n)
@@ -220,7 +222,10 @@ int StreamPeerOpenSSL::_bio_read(BIO *b, char *buf, int len) {
 			return -1;
 		}
 		if (got == 0) {
+			// OpenSSL 1.0.2 only reports SSL_ERROR_WANT_READ for a negative return value,
+			// 0 would be read as an end of file
 			BIO_set_retry_read(b);
+			return -1;
 		}
 		return got;
 	}
@@ -254,7 +259,9 @@ int StreamPeerOpenSSL::_bio_write(BIO *b, const char *buf, int len) {
 			return -1;
 		}
 		if (sent == 0) {
+			// Same as _bio_read: a negative value is required for SSL_ERROR_WANT_WRITE
 			BIO_set_retry_write(b);
+			return -1;
 		}
 		return sent;
 	}
@@ -319,8 +326,8 @@ BIO_METHOD *StreamPeerOpenSSL::_get_bio_method() {
 
 Error StreamPeerOpenSSL::connect(Ref<StreamPeer> p_base, bool p_validate_certs, const String &p_for_hostname) {
 
-	if (connected)
-		disconnect();
+	// Also releases a handshake still in progress
+	disconnect();
 
 	hostname = p_for_hostname;
 	status = STATUS_DISCONNECTED;
@@ -398,30 +405,52 @@ Error StreamPeerOpenSSL::connect(Ref<StreamPeer> p_base, bool p_validate_certs, 
 		SSL_set_tlsext_host_name(ssl, p_for_hostname.utf8().get_data());
 	}
 
-	use_blocking = true; // let handshake use blocking
 	// Set the SSL to automatically retry on failure.
 	SSL_set_mode(ssl, SSL_MODE_AUTO_RETRY);
+	SSL_set_connect_state(ssl);
 
-	// Same as before, try to connect.
-	int result = SSL_connect(ssl);
+	handshake_start_msec = OS::get_singleton()->get_ticks_msec();
+	status = STATUS_HANDSHAKING;
 
-	print_line("CONNECTION RESULT: " + itos(result));
+	// Blocking: done when this returns. Non-blocking: poll() until the status changes.
+	return _do_handshake();
+}
+
+Error StreamPeerOpenSSL::_do_handshake() {
+
+	ERR_clear_error();
+
+	use_blocking = blocking_handshake;
+	int result = SSL_do_handshake(ssl);
+	use_blocking = true;
+
 	if (result < 1) {
-		ERR_print_errors_fp(stdout);
-		_print_error(result);
+		int err = SSL_get_error(ssl, result);
+		bool pending = !blocking_handshake && (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE);
 
-		// The handshake failed (socket timeout, closed connection...): report it instead of
+		if (pending && OS::get_singleton()->get_ticks_msec() - handshake_start_msec < HANDSHAKE_TIMEOUT_MSEC) {
+			// Waiting for the peer, poll() will try again
+			return OK;
+		}
+
+		print_line("CONNECTION RESULT: " + itos(result));
+
+		if (pending) {
+			ERR_PRINT("SSL handshake timed out");
+		} else {
+			ERR_print_errors_fp(stdout);
+			_print_error(result);
+		}
+
+		// The handshake failed (timeout, closed connection...): report it instead of
 		// pretending to be connected, so HTTPClient ends in STATUS_SSL_HANDSHAKE_ERROR.
-		SSL_free(ssl); // also frees the BIO attached by SSL_set_bio
-		SSL_CTX_free(ctx);
-		ssl = NULL;
-		ctx = NULL;
-		bio = NULL;
-		base = Ref<StreamPeer>();
+		_free_ssl();
 		status = STATUS_DISCONNECTED;
 
 		return ERR_CANT_CONNECT;
 	}
+
+	print_line("CONNECTION RESULT: " + itos(result));
 
 	X509 *peer = SSL_get_peer_certificate(ssl);
 
@@ -523,17 +552,35 @@ Error StreamPeerOpenSSL::get_data(uint8_t *p_buffer, int p_bytes) {
 
 Error StreamPeerOpenSSL::get_partial_data(uint8_t *p_buffer, int p_bytes, int &r_received) {
 
+	r_received = 0;
+
 	ERR_FAIL_COND_V(!connected, ERR_UNCONFIGURED);
 	if (p_bytes == 0) {
-		r_received = 0;
 		return OK;
 	}
 
-	Error err = get_data(p_buffer, p_bytes);
-	if (err != OK)
-		return err;
-	r_received = p_bytes;
-	return OK;
+	// Never wait for the peer here: HTTPClient polls this from the main thread
+	ERR_clear_error();
+
+	use_blocking = false;
+	int ret = SSL_read(ssl, p_buffer, p_bytes);
+	use_blocking = true;
+
+	if (ret > 0) {
+		r_received = ret;
+		return OK;
+	}
+
+	int err = SSL_get_error(ssl, ret);
+	if (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE) {
+		// Nothing available yet
+		return OK;
+	}
+
+	_print_error(ret);
+	disconnect();
+
+	return ERR_CONNECTION_ERROR;
 }
 
 int StreamPeerOpenSSL::get_available_bytes() const {
@@ -548,19 +595,39 @@ StreamPeerOpenSSL::StreamPeerOpenSSL() {
 	ssl = NULL;
 	bio = NULL;
 	connected = false;
-	use_blocking = true; // might be improved int the future, but for now it always blocks
+	status = STATUS_DISCONNECTED;
+	handshake_start_msec = 0;
+	use_blocking = true; // only get_partial_data() and a non-blocking handshake switch it off
 	max_cert_chain_depth = 9;
 	flags = 0;
 }
 
+void StreamPeerOpenSSL::_free_ssl() {
+
+	if (ssl)
+		SSL_free(ssl); // also frees the BIO attached by SSL_set_bio
+	if (ctx)
+		SSL_CTX_free(ctx);
+
+	ssl = NULL;
+	ctx = NULL;
+	bio = NULL;
+	base = Ref<StreamPeer>();
+}
+
 void StreamPeerOpenSSL::disconnect() {
+
+	if (status == STATUS_HANDSHAKING) {
+		// Nothing to shut down yet, only release the SSL objects
+		_free_ssl();
+		status = STATUS_DISCONNECTED;
+		return;
+	}
 
 	if (!connected)
 		return;
 	SSL_shutdown(ssl);
-	SSL_free(ssl);
-	SSL_CTX_free(ctx);
-	base = Ref<StreamPeer>();
+	_free_ssl();
 	connected = false;
 	validate_certs = false;
 	validate_hostname = false;
@@ -570,6 +637,12 @@ void StreamPeerOpenSSL::disconnect() {
 StreamPeerOpenSSL::Status StreamPeerOpenSSL::get_status() const {
 
 	return status;
+}
+
+void StreamPeerOpenSSL::poll() {
+
+	if (status == STATUS_HANDSHAKING)
+		_do_handshake();
 }
 
 StreamPeerOpenSSL::~StreamPeerOpenSSL() {

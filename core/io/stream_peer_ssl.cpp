@@ -50,17 +50,31 @@ bool StreamPeerSSL::is_available() {
 	return available;
 }
 
+void StreamPeerSSL::set_blocking_handshake_enabled(bool p_enabled) {
+	blocking_handshake = p_enabled;
+}
+
+bool StreamPeerSSL::is_blocking_handshake_enabled() const {
+	return blocking_handshake;
+}
+
 void StreamPeerSSL::_bind_methods() {
 
 	ObjectTypeDB::bind_method(_MD("accept:Error", "stream:StreamPeer"), &StreamPeerSSL::accept);
 	ObjectTypeDB::bind_method(_MD("connect:Error", "stream:StreamPeer", "validate_certs", "for_hostname"), &StreamPeerSSL::connect, DEFVAL(false), DEFVAL(String()));
 	ObjectTypeDB::bind_method(_MD("get_status"), &StreamPeerSSL::get_status);
 	ObjectTypeDB::bind_method(_MD("disconnect"), &StreamPeerSSL::disconnect);
+	ObjectTypeDB::bind_method(_MD("poll"), &StreamPeerSSL::poll);
+	ObjectTypeDB::bind_method(_MD("set_blocking_handshake_enabled", "enabled"), &StreamPeerSSL::set_blocking_handshake_enabled);
+	ObjectTypeDB::bind_method(_MD("is_blocking_handshake_enabled"), &StreamPeerSSL::is_blocking_handshake_enabled);
 	BIND_CONSTANT(STATUS_DISCONNECTED);
 	BIND_CONSTANT(STATUS_CONNECTED);
 	BIND_CONSTANT(STATUS_ERROR_NO_CERTIFICATE);
 	BIND_CONSTANT(STATUS_ERROR_HOSTNAME_MISMATCH);
+	BIND_CONSTANT(STATUS_HANDSHAKING);
 }
 
 StreamPeerSSL::StreamPeerSSL() {
+	// Blocking by default: existing callers keep the old behavior
+	blocking_handshake = true;
 }

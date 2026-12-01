@@ -41,7 +41,7 @@ Error HTTPClient::connect(const String &p_host, int p_port, bool p_ssl, bool p_v
 
 		conn_host = conn_host.replace_first("http://", "");
 	} else if (conn_host.begins_with("https://")) {
-		//use https
+		// use https
 		conn_host = conn_host.replace_first("https://", "");
 	}
 
@@ -50,7 +50,7 @@ Error HTTPClient::connect(const String &p_host, int p_port, bool p_ssl, bool p_v
 	connection = tcp_connection;
 
 	if (conn_host.is_valid_ip_address()) {
-		//is ip
+		// is ip
 		Error err = tcp_connection->connect(IP_Address(conn_host), p_port);
 		if (err) {
 			status = STATUS_CANT_CONNECT;
@@ -59,7 +59,7 @@ Error HTTPClient::connect(const String &p_host, int p_port, bool p_ssl, bool p_v
 
 		status = STATUS_CONNECTING;
 	} else {
-		//is hostname
+		// is hostname
 		resolving = IP::get_singleton()->resolve_hostname_queue_item(conn_host);
 		status = STATUS_RESOLVING;
 	}
@@ -112,14 +112,14 @@ Error HTTPClient::request_raw(Method p_method, const String &p_url, const Vector
 	}
 	if (add_clen) {
 		request += "Content-Length: " + itos(p_body.size()) + "\r\n";
-		//should it add utf8 encoding? not sure
+		// should it add utf8 encoding? not sure
 	}
 	request += "\r\n";
 	CharString cs = request.utf8();
 
 	DVector<uint8_t> data;
 
-	//Maybe this goes faster somehow?
+	// Maybe this goes faster somehow?
 	for (int i = 0; i < cs.length(); i++) {
 		data.append(cs[i]);
 	}
@@ -172,7 +172,7 @@ Error HTTPClient::request(Method p_method, const String &p_url, const Vector<Str
 	}
 	if (add_clen) {
 		request += "Content-Length: " + itos(p_body.utf8().length()) + "\r\n";
-		//should it add utf8 encoding? not sure
+		// should it add utf8 encoding? not sure
 	}
 	request += "\r\n";
 	request += p_body;
@@ -237,6 +237,7 @@ void HTTPClient::close() {
 
 	connection.unref();
 	status = STATUS_DISCONNECTED;
+	handshaking = false;
 	if (resolving != IP::RESOLVER_INVALID_ID) {
 
 		IP::get_singleton()->erase_resolve_item(resolving);
@@ -261,7 +262,7 @@ Error HTTPClient::poll() {
 			IP::ResolverStatus rstatus = IP::get_singleton()->get_resolve_item_status(resolving);
 			switch (rstatus) {
 				case IP::RESOLVER_STATUS_WAITING:
-					return OK; //still resolving
+					return OK; // still resolving
 
 				case IP::RESOLVER_STATUS_DONE: {
 
@@ -293,19 +294,44 @@ Error HTTPClient::poll() {
 			switch (s) {
 
 				case StreamPeerTCP::STATUS_CONNECTING: {
-					return OK; //do none
+					return OK; // do none
 				} break;
 				case StreamPeerTCP::STATUS_CONNECTED: {
 					if (ssl) {
-						Ref<StreamPeerSSL> ssl = StreamPeerSSL::create();
-						Error err = ssl->connect(tcp_connection, true, ssl_verify_host ? conn_host : String());
-						if (err != OK) {
+						Ref<StreamPeerSSL> ssl_peer;
+
+						if (!handshaking) {
+							// Non-blocking handshake: a peer that stops answering must not freeze
+							// the thread calling poll(), usually the main thread
+							ssl_peer = Ref<StreamPeerSSL>(StreamPeerSSL::create());
+							ssl_peer->set_blocking_handshake_enabled(false);
+							Error err = ssl_peer->connect(tcp_connection, true, ssl_verify_host ? conn_host : String());
+							if (err != OK) {
+								close();
+								status = STATUS_SSL_HANDSHAKE_ERROR;
+								return ERR_CANT_CONNECT;
+							}
+							connection = ssl_peer;
+							handshaking = true;
+						} else {
+							ssl_peer = connection;
+							ssl_peer->poll();
+						}
+
+						StreamPeerSSL::Status ssl_status = ssl_peer->get_status();
+
+						if (ssl_status == StreamPeerSSL::STATUS_HANDSHAKING) {
+							// Waiting for the server, the next poll() continues the handshake
+							return OK;
+						}
+
+						handshaking = false;
+
+						if (ssl_status != StreamPeerSSL::STATUS_CONNECTED) {
 							close();
 							status = STATUS_SSL_HANDSHAKE_ERROR;
 							return ERR_CANT_CONNECT;
 						}
-						//print_line("SSL! TURNED ON!");
-						connection = ssl;
 					}
 					status = STATUS_CONNECTED;
 					return OK;
@@ -320,7 +346,7 @@ Error HTTPClient::poll() {
 			}
 		} break;
 		case STATUS_CONNECTED: {
-			//request something please
+			// request something please
 			return OK;
 		} break;
 		case STATUS_REQUESTING: {
@@ -336,7 +362,7 @@ Error HTTPClient::poll() {
 				}
 
 				if (rec == 0)
-					return OK; //keep trying!
+					return OK; // keep trying!
 
 				response_str.push_back(byte);
 				int rs = response_str.size();
@@ -344,11 +370,11 @@ Error HTTPClient::poll() {
 						(rs >= 2 && response_str[rs - 2] == '\n' && response_str[rs - 1] == '\n') ||
 						(rs >= 4 && response_str[rs - 4] == '\r' && response_str[rs - 3] == '\n' && rs >= 4 && response_str[rs - 2] == '\r' && response_str[rs - 1] == '\n')) {
 
-					//end of response, parse.
+					// end of response, parse.
 					response_str.push_back(0);
 					String response;
 					response.parse_utf8((const char *)response_str.ptr());
-					//print_line("END OF RESPONSE? :\n"+response+"\n------");
+					// print_line("END OF RESPONSE? :\n"+response+"\n------");
 					Vector<String> responses = response.split("\n");
 					body_size = 0;
 					chunked = false;
@@ -371,7 +397,7 @@ Error HTTPClient::poll() {
 
 						if (s.begins_with("transfer-encoding:")) {
 							String encoding = header.substr(header.find(":") + 1, header.length()).strip_edges();
-							//print_line("TRANSFER ENCODING: "+encoding);
+							// print_line("TRANSFER ENCODING: "+encoding);
 							if (encoding == "chunked") {
 								chunked = true;
 							}
@@ -389,14 +415,14 @@ Error HTTPClient::poll() {
 
 					if (body_size == 0 && !chunked) {
 
-						status = STATUS_CONNECTED; //ask for something again?
+						status = STATUS_CONNECTED; // ask for something again?
 					} else {
 						status = STATUS_BODY;
 					}
 					return OK;
 				}
 			}
-			//wait for response
+			// wait for response
 			return OK;
 		} break;
 		case STATUS_DISCONNECTED: {
@@ -464,7 +490,7 @@ ByteArray HTTPClient::read_response_body_chunk() {
 		while (true) {
 
 			if (chunk_left == 0) {
-				//reading len
+				// reading len
 				uint8_t b;
 				int rec = 0;
 				err = _get_http_data(&b, 1, rec);
@@ -507,7 +533,7 @@ ByteArray HTTPClient::read_response_body_chunk() {
 					}
 
 					if (len == 0) {
-						//end!
+						// end!
 						status = STATUS_CONNECTED;
 						chunk.clear();
 						return ByteArray();
@@ -565,10 +591,16 @@ ByteArray HTTPClient::read_response_body_chunk() {
 				to_read -= rec;
 				_offset += rec;
 			} else {
-				if (to_read > 0) //ended up reading less
+				if (to_read > 0) // ended up reading less
 					ret.resize(_offset);
 				break;
 			}
+		}
+		if (err != OK) {
+			// Connection lost while reading: report it instead of staying in STATUS_BODY
+			close();
+			status = err == ERR_FILE_EOF ? STATUS_DISCONNECTED : STATUS_CONNECTION_ERROR;
+			return ret;
 		}
 		if (body_left == 0) {
 			status = STATUS_CONNECTED;
@@ -580,7 +612,7 @@ ByteArray HTTPClient::read_response_body_chunk() {
 		close();
 		if (err == ERR_FILE_EOF) {
 
-			status = STATUS_DISCONNECTED; //server disconnected
+			status = STATUS_DISCONNECTED; // server disconnected
 		} else {
 
 			status = STATUS_CONNECTION_ERROR;
@@ -662,11 +694,11 @@ void HTTPClient::_bind_methods() {
 	BIND_CONSTANT(METHOD_MAX);
 
 	BIND_CONSTANT(STATUS_DISCONNECTED);
-	BIND_CONSTANT(STATUS_RESOLVING); //resolving hostname (if passed a hostname)
+	BIND_CONSTANT(STATUS_RESOLVING); // resolving hostname (if passed a hostname)
 	BIND_CONSTANT(STATUS_CANT_RESOLVE);
-	BIND_CONSTANT(STATUS_CONNECTING); //connecting to ip
+	BIND_CONSTANT(STATUS_CONNECTING); // connecting to ip
 	BIND_CONSTANT(STATUS_CANT_CONNECT);
-	BIND_CONSTANT(STATUS_CONNECTED); //connected );  requests only accepted here
+	BIND_CONSTANT(STATUS_CONNECTED); // connected );  requests only accepted here
 	BIND_CONSTANT(STATUS_REQUESTING); // request in progress
 	BIND_CONSTANT(STATUS_BODY); // request resulted in body );  which must be read
 	BIND_CONSTANT(STATUS_CONNECTION_ERROR);
@@ -759,6 +791,7 @@ HTTPClient::HTTPClient() {
 	response_num = 0;
 	ssl = false;
 	blocking = false;
+	handshaking = false;
 	read_chunk_size = 4096;
 }
 
