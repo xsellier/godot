@@ -2667,41 +2667,77 @@ MainLoop *OS_Windows::get_main_loop() const {
 	return main_loop;
 }
 
+// Known folder ids, defined here so no extra library (uuid) is needed to link.
+static const GUID _folderid_desktop = { 0xB4BFCC3A, 0xDB2C, 0x424C, { 0xB0, 0x29, 0x7F, 0xE9, 0x9A, 0x87, 0xC6, 0x41 } };
+static const GUID _folderid_documents = { 0xFDD39AD0, 0x238F, 0x46AF, { 0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7 } };
+static const GUID _folderid_downloads = { 0x374DE290, 0x123F, 0x4565, { 0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B } };
+static const GUID _folderid_music = { 0x4BD8D571, 0x6D19, 0x48D3, { 0xBE, 0x97, 0x42, 0x22, 0x20, 0x08, 0x0E, 0x43 } };
+static const GUID _folderid_pictures = { 0x33E28130, 0x4E1E, 0x4676, { 0x83, 0x5A, 0x98, 0x39, 0x5C, 0x3B, 0xC3, 0xBB } };
+static const GUID _folderid_videos = { 0x18989B1D, 0x99B5, 0x455B, { 0x84, 0x1C, 0xAB, 0x7C, 0x74, 0xE4, 0xDD, 0xFC } };
+
+#ifndef KF_FLAG_DONT_VERIFY
+#define KF_FLAG_DONT_VERIFY 0x00004000
+#endif
+
 String OS_Windows::get_system_dir(SystemDir p_dir) const {
 
-	int id;
+	// SHGetFolderPath (CSIDL) has no id for Downloads (0x000C is the virtual "My Documents"
+	// folder, it always fails) and fails when a folder was deleted or moved (OneDrive...).
+	// SHGetKnownFolderPath handles every folder, KF_FLAG_DONT_VERIFY returns the path even
+	// when the folder does not exist yet: the caller creates it if needed.
+	const GUID *folder_id = NULL;
+	String fallback_name;
 
 	switch (p_dir) {
 		case SYSTEM_DIR_DESKTOP: {
-			id = CSIDL_DESKTOPDIRECTORY;
+			folder_id = &_folderid_desktop;
+			fallback_name = "Desktop";
 		} break;
-		case SYSTEM_DIR_DCIM: {
-			id = CSIDL_MYPICTURES;
+		case SYSTEM_DIR_DCIM:
+		case SYSTEM_DIR_PICTURES: {
+			folder_id = &_folderid_pictures;
+			fallback_name = "Pictures";
 		} break;
 		case SYSTEM_DIR_DOCUMENTS: {
-			id = CSIDL_PERSONAL;
+			folder_id = &_folderid_documents;
+			fallback_name = "Documents";
 		} break;
 		case SYSTEM_DIR_DOWNLOADS: {
-			id = 0x000C;
+			folder_id = &_folderid_downloads;
+			fallback_name = "Downloads";
 		} break;
 		case SYSTEM_DIR_MOVIES: {
-			id = CSIDL_MYVIDEO;
+			folder_id = &_folderid_videos;
+			fallback_name = "Videos";
 		} break;
-		case SYSTEM_DIR_MUSIC: {
-			id = CSIDL_MYMUSIC;
-		} break;
-		case SYSTEM_DIR_PICTURES: {
-			id = CSIDL_MYPICTURES;
-		} break;
+		case SYSTEM_DIR_MUSIC:
 		case SYSTEM_DIR_RINGTONES: {
-			id = CSIDL_MYMUSIC;
+			folder_id = &_folderid_music;
+			fallback_name = "Music";
 		} break;
 	}
 
-	WCHAR szPath[MAX_PATH];
-	HRESULT res = SHGetFolderPathW(NULL, id, NULL, 0, szPath);
-	ERR_FAIL_COND_V(res != S_OK, String());
-	return String(szPath);
+	ERR_FAIL_COND_V(!folder_id, String());
+
+	PWSTR path = NULL;
+	HRESULT res = SHGetKnownFolderPath(*folder_id, KF_FLAG_DONT_VERIFY, NULL, &path);
+	if (res == S_OK && path) {
+		String ret = String(path);
+		CoTaskMemFree(path);
+		return ret;
+	}
+
+	if (path) {
+		CoTaskMemFree(path);
+	}
+
+	// Broken user profile (registry): the default location is still the best guess.
+	String profile = get_environment("USERPROFILE");
+	ERR_FAIL_COND_V(profile == "", String());
+
+	String ret = profile + "\\" + fallback_name;
+	WARN_PRINTS("Windows did not give the folder " + fallback_name + ", using " + ret);
+	return ret;
 }
 String OS_Windows::get_data_dir() const {
 
