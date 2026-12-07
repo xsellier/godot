@@ -1045,7 +1045,7 @@ DynamicFont::DynamicFont() :
 	spacing_bottom = 0;
 	spacing_char = 0;
 	spacing_space = 0;
-	use_kerning = false; // off by default: layouts made without kerning keep their width
+	use_kerning = true;
 
 	if (dynamic_font_mutex) {
 
