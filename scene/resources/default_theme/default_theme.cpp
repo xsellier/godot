@@ -192,7 +192,7 @@ void fill_default_theme(Ref<Theme> &t, const Ref<Font> &default_font, const Ref<
 
 	tex_cache = memnew(TexCacheMap);
 
-	//Ref<BitmapFont> default_font = make_font(_bi_font_normal_height,_bi_font_normal_ascent,_bi_font_normal_valign,_bi_font_normal_charcount,_bi_font_normal_characters,make_icon(font_normal_png));
+	// Ref<BitmapFont> default_font = make_font(_bi_font_normal_height,_bi_font_normal_ascent,_bi_font_normal_valign,_bi_font_normal_charcount,_bi_font_normal_characters,make_icon(font_normal_png));
 
 	// Font Colors
 
@@ -237,6 +237,7 @@ void fill_default_theme(Ref<Theme> &t, const Ref<Font> &default_font, const Ref<
 	t->set_color("font_color_disabled", "Button", control_font_color_disabled);
 
 	t->set_constant("hseparation", "Button", 2 * scale);
+	t->set_constant("line_spacing", "Button", 0);
 
 	// LinkButton
 
@@ -280,6 +281,7 @@ void fill_default_theme(Ref<Theme> &t, const Ref<Font> &default_font, const Ref<
 	t->set_color("font_color_disabled", "ToolButton", Color(0.9, 0.95, 1, 0.3));
 
 	t->set_constant("hseparation", "ToolButton", 3);
+	t->set_constant("line_spacing", "ToolButton", 0);
 
 	// OptionButton
 
@@ -575,8 +577,8 @@ void fill_default_theme(Ref<Theme> &t, const Ref<Font> &default_font, const Ref<
 	Ref<StyleBoxTexture> graphsbselected = make_stylebox(graph_node_selected_png, 6, 24, 6, 5, 3, 24, 16, 5);
 	Ref<StyleBoxTexture> graphsbdefault = make_stylebox(graph_node_default_png, 4, 4, 4, 4, 6, 4, 4, 4);
 	Ref<StyleBoxTexture> graphsbdeffocus = make_stylebox(graph_node_default_focus_png, 4, 4, 4, 4, 6, 4, 4, 4);
-	//graphsb->set_expand_margin_size(MARGIN_LEFT,10);
-	//graphsb->set_expand_margin_size(MARGIN_RIGHT,10);
+	// graphsb->set_expand_margin_size(MARGIN_LEFT,10);
+	// graphsb->set_expand_margin_size(MARGIN_RIGHT,10);
 	t->set_stylebox("frame", "GraphNode", graphsb);
 	t->set_stylebox("selectedframe", "GraphNode", graphsbselected);
 	t->set_stylebox("defaultframe", "GraphNode", graphsbdefault);

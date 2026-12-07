@@ -378,17 +378,17 @@ void Image::convert(Format p_new_format) {
 
 	if (p_new_format == FORMAT_RGBA && format == FORMAT_INDEXED_ALPHA) {
 
-		//optimized unquantized form
+		// optimized unquantized form
 		int dataend = len - 256 * 4;
 		const uint32_t *palpos = (const uint32_t *)&rptr[dataend];
 		uint32_t *dst32 = (uint32_t *)wptr;
 
 		for (int i = 0; i < dataend; i++)
-			dst32[i] = palpos[rptr[i]]; //since this is read/write, endianness is not a problem
+			dst32[i] = palpos[rptr[i]]; // since this is read/write, endianness is not a problem
 
 	} else {
 
-		//this is temporary, must find a faster way to do it.
+		// this is temporary, must find a faster way to do it.
 		for (int i = 0; i < width; i++)
 			for (int j = 0; j < height; j++)
 				new_img._put_pixel(i, j, _get_pixel(i, j, rptr, len), wptr);
@@ -519,8 +519,8 @@ static void _scale_bilinear(const uint8_t *p_src, uint8_t *p_dst, uint32_t p_src
 		if (src_yofs_down >= p_src_height)
 			src_yofs_down = p_src_height - 1;
 
-		//src_yofs_up*=CC;
-		//src_yofs_down*=CC;
+		// src_yofs_up*=CC;
+		// src_yofs_down*=CC;
 
 		uint32_t y_ofs_up = src_yofs_up * p_src_width * CC;
 		uint32_t y_ofs_down = src_yofs_down * p_src_width * CC;
@@ -589,7 +589,7 @@ void Image::resize_to_po2(bool p_square) {
 	if (w == width && h == height) {
 
 		if (!p_square || w == h)
-			return; //nothing to do
+			return; // nothing to do
 	}
 
 	resize(w, h);
@@ -816,7 +816,7 @@ bool Image::_can_modify(Format p_format) const {
 
 	switch (p_format) {
 
-		//these are OK
+		// these are OK
 		case FORMAT_GRAYSCALE:
 		case FORMAT_INTENSITY:
 		case FORMAT_GRAYSCALE_ALPHA:
@@ -833,7 +833,7 @@ bool Image::_can_modify(Format p_format) const {
 template <int CC>
 static void _generate_po2_mipmap(const uint8_t *p_src, uint8_t *p_dst, uint32_t p_width, uint32_t p_height) {
 
-	//fast power of 2 mipmap generation
+	// fast power of 2 mipmap generation
 	uint32_t dst_w = MAX(p_width >> 1, 1);
 	uint32_t dst_h = MAX(p_height >> 1, 1);
 
@@ -908,7 +908,7 @@ void Image::shrink_x2() {
 
 	if (mipmaps) {
 
-		//just use the lower mipmap as base and copy all
+		// just use the lower mipmap as base and copy all
 		DVector<uint8_t> new_img;
 
 		int ofs = get_mipmap_offset(1);
@@ -1023,7 +1023,7 @@ void Image::clear_mipmaps() {
 	_get_mipmap_offset_and_size(1, ofs, w, h);
 	int palsize = get_format_pallete_size(format);
 	DVector<uint8_t> pallete;
-	ERR_FAIL_COND(ofs + palsize > data.size()); //bug?
+	ERR_FAIL_COND(ofs + palsize > data.size()); // bug?
 	if (palsize) {
 
 		pallete.resize(palsize);
@@ -1176,7 +1176,7 @@ void Image::create(const char **p_xpm) {
 					colorstring += *line_ptr;
 					line_ptr++;
 				}
-				//skip spaces
+				// skip spaces
 				while (*line_ptr == ' ' || *line_ptr == '\t' || *line_ptr == 0) {
 					if (*line_ptr == 0)
 						break;
@@ -1461,7 +1461,7 @@ Error Image::_decompress_bc() {
 	int rofs = 0;
 	int wofs = 0;
 
-	//print_line("width: "+itos(wd)+" height: "+itos(ht));
+	// print_line("width: "+itos(wd)+" height: "+itos(ht));
 
 	int mm_w = wd;
 	int mm_h = ht;
@@ -1495,20 +1495,20 @@ Error Image::_decompress_bc() {
 					col_b |= src[2];
 
 					uint8_t table[4][4] = {
-						{ (uint8_t)((col_a >> 11) << 3), (uint8_t)(((col_a >> 5) & 0x3f) << 2), (uint8_t)(((col_a)&0x1f) << 3), 255 },
-						{ (uint8_t)((col_b >> 11) << 3), (uint8_t)(((col_b >> 5) & 0x3f) << 2), (uint8_t)(((col_b)&0x1f) << 3), 255 },
+						{ (uint8_t)((col_a >> 11) << 3), (uint8_t)(((col_a >> 5) & 0x3f) << 2), (uint8_t)(((col_a) & 0x1f) << 3), 255 },
+						{ (uint8_t)((col_b >> 11) << 3), (uint8_t)(((col_b >> 5) & 0x3f) << 2), (uint8_t)(((col_b) & 0x1f) << 3), 255 },
 						{ 0, 0, 0, 255 },
 						{ 0, 0, 0, 255 }
 					};
 
 					if (col_a < col_b) {
-						//punchrough
+						// punchrough
 						table[2][0] = (int(table[0][0]) + int(table[1][0])) >> 1;
 						table[2][1] = (int(table[0][1]) + int(table[1][1])) >> 1;
 						table[2][2] = (int(table[0][2]) + int(table[1][2])) >> 1;
-						table[3][3] = 0; //premul alpha black
+						table[3][3] = 0; // premul alpha black
 					} else {
-						//gradient
+						// gradient
 						table[2][0] = (int(table[0][0]) * 2 + int(table[1][0])) / 3;
 						table[2][1] = (int(table[0][1]) * 2 + int(table[1][1])) / 3;
 						table[2][2] = (int(table[0][2]) * 2 + int(table[1][2])) / 3;
@@ -1588,13 +1588,13 @@ Error Image::_decompress_bc() {
 					col_b |= src[8 + 2];
 
 					uint8_t table[4][4] = {
-						{ (uint8_t)((col_a >> 11) << 3), (uint8_t)(((col_a >> 5) & 0x3f) << 2), (uint8_t)(((col_a)&0x1f) << 3), 255 },
-						{ (uint8_t)((col_b >> 11) << 3), (uint8_t)(((col_b >> 5) & 0x3f) << 2), (uint8_t)(((col_b)&0x1f) << 3), 255 },
+						{ (uint8_t)((col_a >> 11) << 3), (uint8_t)(((col_a >> 5) & 0x3f) << 2), (uint8_t)(((col_a) & 0x1f) << 3), 255 },
+						{ (uint8_t)((col_b >> 11) << 3), (uint8_t)(((col_b >> 5) & 0x3f) << 2), (uint8_t)(((col_b) & 0x1f) << 3), 255 },
 						{ 0, 0, 0, 255 },
 						{ 0, 0, 0, 255 }
 					};
 
-					//always gradient
+					// always gradient
 					table[2][0] = (int(table[0][0]) * 2 + int(table[1][0])) / 3;
 					table[2][1] = (int(table[0][1]) * 2 + int(table[1][1])) / 3;
 					table[2][2] = (int(table[0][2]) * 2 + int(table[1][2])) / 3;
@@ -1616,7 +1616,7 @@ Error Image::_decompress_bc() {
 
 					for (int k = 0; k < 16; k++) {
 						uint8_t alpha = ablock & 0xf;
-						alpha = int(alpha) * 255 / 15; //right way for alpha
+						alpha = int(alpha) * 255 / 15; // right way for alpha
 						int idx = pixofs + ofs_table[k];
 						dst[idx + 0] = table[block & 0x3][0];
 						dst[idx + 1] = table[block & 0x3][1];
@@ -1699,13 +1699,13 @@ Error Image::_decompress_bc() {
 					col_b |= src[8 + 2];
 
 					uint8_t table[4][4] = {
-						{ (uint8_t)((col_a >> 11) << 3), (uint8_t)(((col_a >> 5) & 0x3f) << 2), (uint8_t)(((col_a)&0x1f) << 3), 255 },
-						{ (uint8_t)((col_b >> 11) << 3), (uint8_t)(((col_b >> 5) & 0x3f) << 2), (uint8_t)(((col_b)&0x1f) << 3), 255 },
+						{ (uint8_t)((col_a >> 11) << 3), (uint8_t)(((col_a >> 5) & 0x3f) << 2), (uint8_t)(((col_a) & 0x1f) << 3), 255 },
+						{ (uint8_t)((col_b >> 11) << 3), (uint8_t)(((col_b >> 5) & 0x3f) << 2), (uint8_t)(((col_b) & 0x1f) << 3), 255 },
 						{ 0, 0, 0, 255 },
 						{ 0, 0, 0, 255 }
 					};
 
-					//always gradient
+					// always gradient
 					table[2][0] = (int(table[0][0]) * 2 + int(table[1][0])) / 3;
 					table[2][1] = (int(table[0][1]) * 2 + int(table[1][1])) / 3;
 					table[2][2] = (int(table[0][2]) * 2 + int(table[1][2])) / 3;
@@ -1753,7 +1753,7 @@ Error Image::_decompress_bc() {
 	data = newdata;
 	format = FORMAT_RGBA;
 	if (wd != width || ht != height) {
-		//todo, crop
+		// todo, crop
 		width = wd;
 		height = ht;
 	}
@@ -2410,8 +2410,8 @@ void Image::normalmap_to_xy() {
 
 		for (int i = 0; i < len; i++) {
 
-			data_ptr[(i << 2) + 3] = data_ptr[(i << 2) + 0]; //x to w
-			data_ptr[(i << 2) + 0] = data_ptr[(i << 2) + 1]; //y to xz
+			data_ptr[(i << 2) + 3] = data_ptr[(i << 2) + 0]; // x to w
+			data_ptr[(i << 2) + 0] = data_ptr[(i << 2) + 1]; // y to xz
 			data_ptr[(i << 2) + 2] = data_ptr[(i << 2) + 1];
 		}
 	}
@@ -2462,7 +2462,7 @@ void Image::premultiply_alpha() {
 		return;
 
 	if (format != FORMAT_RGBA)
-		return; //not needed
+		return; // not needed
 
 	DVector<uint8_t>::Write wp = data.write();
 	unsigned char *data_ptr = wp.ptr();
@@ -2485,7 +2485,7 @@ void Image::fix_alpha_edges() {
 		return;
 
 	if (format != FORMAT_RGBA)
-		return; //not needed
+		return; // not needed
 
 	DVector<uint8_t> dcopy = data;
 	DVector<uint8_t>::Read rp = data.read();
@@ -2551,7 +2551,8 @@ Error Image::load_png_from_buffer(const DVector<uint8_t> &p_array) {
 
 	*this = _png_mem_loader_func(r.ptr(), buffer_size);
 
-	return OK;
+	// the loader returns an empty image when the buffer can't be decoded
+	return empty() ? ERR_PARSE_ERROR : OK;
 }
 
 Error Image::load_jpg_from_buffer(const DVector<uint8_t> &p_array) {
@@ -2565,7 +2566,8 @@ Error Image::load_jpg_from_buffer(const DVector<uint8_t> &p_array) {
 
 	*this = _jpg_mem_loader_func(r.ptr(), buffer_size);
 
-	return OK;
+	// the loader returns an empty image when the buffer can't be decoded
+	return empty() ? ERR_PARSE_ERROR : OK;
 }
 
 String Image::get_format_name(Format p_format) {

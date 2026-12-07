@@ -204,10 +204,13 @@ bool Control::_set(const StringName &p_name, const Variant &p_value) {
 
 void Control::_update_minimum_size() {
 
+	// Always reset the flag, otherwise a control removed from the tree before this deferred call
+	// would ignore every future minimum_size_changed()
+	data.pending_min_size_update = false;
+
 	if (!is_inside_tree())
 		return;
 
-	data.pending_min_size_update = false;
 	Size2 minsize = get_combined_minimum_size();
 	if (minsize.x > data.size_cache.x ||
 			minsize.y > data.size_cache.y) {
@@ -424,7 +427,7 @@ void Control::_notification(int p_notification) {
 
 			} else {
 
-				Node *parent = this; //meh
+				Node *parent = this; // meh
 				Control *parent_control = NULL;
 				bool subwindow = false;
 
@@ -453,16 +456,16 @@ void Control::_notification(int p_notification) {
 				}
 
 				if (parent_control) {
-					//do nothing, has a parent control
+					// do nothing, has a parent control
 					if (data.theme.is_null() && parent_control->data.theme_owner) {
 						data.theme_owner = parent_control->data.theme_owner;
 						notification(NOTIFICATION_THEME_CHANGED);
 					}
 				} else if (subwindow) {
-					//is a subwindow (process input before other controls for that canvas)
+					// is a subwindow (process input before other controls for that canvas)
 					data.SI = get_viewport()->_gui_add_subwindow_control(this);
 				} else {
-					//is a regular root control
+					// is a regular root control
 					data.RI = get_viewport()->_gui_add_root_control(this);
 				}
 
@@ -472,7 +475,7 @@ void Control::_notification(int p_notification) {
 
 					data.parent_canvas_item->connect("item_rect_changed", this, "_size_changed");
 				} else {
-					//connect viewport
+					// connect viewport
 					get_viewport()->connect("size_changed", this, "_size_changed");
 				}
 			}
@@ -490,7 +493,7 @@ void Control::_notification(int p_notification) {
 				data.parent_canvas_item->disconnect("item_rect_changed", this, "_size_changed");
 				data.parent_canvas_item = NULL;
 			} else if (!is_set_as_toplevel()) {
-				//disconnect viewport
+				// disconnect viewport
 				get_viewport()->disconnect("size_changed", this, "_size_changed");
 			}
 
@@ -513,7 +516,7 @@ void Control::_notification(int p_notification) {
 			data.parent_canvas_item = NULL;
 			if (data.theme_owner && data.theme.is_null()) {
 				data.theme_owner = NULL;
-				//notification(NOTIFICATION_THEME_CHANGED);
+				// notification(NOTIFICATION_THEME_CHANGED);
 			}
 
 		} break;
@@ -542,7 +545,7 @@ void Control::_notification(int p_notification) {
 			xform.scale_basis(data.scale);
 			VisualServer::get_singleton()->canvas_item_set_transform(get_canvas_item(), xform);
 			VisualServer::get_singleton()->canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(Point2(), get_size()));
-			//emit_signal(SceneStringNames::get_singleton()->draw);
+			// emit_signal(SceneStringNames::get_singleton()->draw);
 
 		} break;
 		case NOTIFICATION_MOUSE_ENTER: {
@@ -585,8 +588,8 @@ void Control::_notification(int p_notification) {
 					minimum_size_changed();
 				}
 
-				//remove key focus
-				//remove modalness
+				// remove key focus
+				// remove modalness
 			} else {
 
 				_size_changed();
@@ -1523,7 +1526,7 @@ static Control *_next_control(Control *p_from) {
 		return c;
 	}
 
-	//no next in parent, try the same in parent
+	// no next in parent, try the same in parent
 	return _next_control(parent);
 }
 
@@ -1554,7 +1557,7 @@ Control *Control::find_next_valid_focus() const {
 		} else {
 
 			next_child = _next_control(from);
-			if (!next_child) { //nothing else.. go up and find either window or subwindow
+			if (!next_child) { // nothing else.. go up and find either window or subwindow
 				next_child = const_cast<Control *>(this);
 				while (next_child && !next_child->is_set_as_toplevel()) {
 					if (next_child->get_parent()) {
@@ -1605,7 +1608,7 @@ static Control *_prev_control(Control *p_from) {
 	if (!child)
 		return p_from;
 
-	//no prev in parent, try the same in parent
+	// no prev in parent, try the same in parent
 	return _prev_control(child);
 }
 
@@ -1620,7 +1623,7 @@ Control *Control::find_prev_valid_focus() const {
 
 		if (from->is_set_as_toplevel() || !from->get_parent() || !from->get_parent()->cast_to<Control>()) {
 
-			//find last of the childs
+			// find last of the childs
 
 			prev_child = _prev_control(from);
 
@@ -1936,7 +1939,7 @@ Control *Control::_get_focus_neighbour(Margin p_margin, int p_count) {
 void Control::_window_find_focus_neighbour(const Vector2 &p_dir, Node *p_at, const Point2 *p_points, float p_min, float &r_closest_dist, Control **r_closest) {
 
 	if (p_at->cast_to<Viewport>())
-		return; //bye
+		return; // bye
 
 	Control *c = p_at->cast_to<Control>();
 
@@ -1975,7 +1978,7 @@ void Control::_window_find_focus_neighbour(const Vector2 &p_dir, Node *p_at, con
 
 					Vector2 pa, pb;
 					float d = Geometry::get_closest_points_between_segments(la, lb, fa, fb, pa, pb);
-					//float d = Geometry::get_closest_distance_between_segments(Vector3(la.x,la.y,0),Vector3(lb.x,lb.y,0),Vector3(fa.x,fa.y,0),Vector3(fb.x,fb.y,0));
+					// float d = Geometry::get_closest_distance_between_segments(Vector3(la.x,la.y,0),Vector3(lb.x,lb.y,0),Vector3(fa.x,fa.y,0),Vector3(fb.x,fb.y,0));
 					if (d < r_closest_dist) {
 						r_closest_dist = d;
 						*r_closest = c;
@@ -1990,7 +1993,7 @@ void Control::_window_find_focus_neighbour(const Vector2 &p_dir, Node *p_at, con
 		Node *child = p_at->get_child(i);
 		Control *childc = child->cast_to<Control>();
 		if (childc && childc->data.SI)
-			continue; //subwindow, ignore
+			continue; // subwindow, ignore
 		_window_find_focus_neighbour(p_dir, p_at->get_child(i), p_points, p_min, r_closest_dist, r_closest);
 	}
 }
@@ -2090,14 +2093,14 @@ void Control::warp_mouse(const Point2 &p_to_pos) {
 
 bool Control::is_text_field() const {
 	/*
-    if (get_script_instance()) {
-        Variant v=p_point;
-        const Variant *p[2]={&v,&p_data};
-        Variant::CallError ce;
-        Variant ret = get_script_instance()->call("is_text_field",p,2,ce);
-        if (ce.error==Variant::CallError::CALL_OK)
-            return ret;
-    }
+	if (get_script_instance()) {
+		Variant v=p_point;
+		const Variant *p[2]={&v,&p_data};
+		Variant::CallError ce;
+		Variant ret = get_script_instance()->call("is_text_field",p,2,ce);
+		if (ce.error==Variant::CallError::CALL_OK)
+			return ret;
+	}
   */
 	return false;
 }
@@ -2133,7 +2136,7 @@ float Control::_get_rotation_deg() const {
 	WARN_PRINT("Deprecated method Control._get_rotation_deg(): This method was renamed to get_rotation_deg. Please adapt your code accordingly, as the old method will be obsoleted.");
 	return get_rotation_deg();
 }
-//needed to update the control if the font changes..
+// needed to update the control if the font changes..
 void Control::_ref_font(Ref<Font> p_sc) {
 
 	if (!data.font_refcount.has(p_sc)) {
@@ -2158,7 +2161,7 @@ void Control::_font_changed() {
 
 	update();
 	notification(NOTIFICATION_THEME_CHANGED);
-	minimum_size_changed(); //fonts affect minimum size pretty much almost always
+	minimum_size_changed(); // fonts affect minimum size pretty much almost always
 }
 
 void Control::set_scale(const Vector2 &p_scale) {

@@ -39,6 +39,8 @@ class CheckButton : public Button {
 
 	OBJ_TYPE(CheckButton, Button);
 
+	float _get_icon_scale(const Size2 &p_icon_size, float p_available_width) const;
+
 protected:
 	void _notification(int p_what);
 

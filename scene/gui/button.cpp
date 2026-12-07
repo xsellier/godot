@@ -73,6 +73,66 @@ bool Button::is_icon_scaling() const {
 	return icon_scale;
 }
 
+void Button::set_icon_min_size(const Size2 &p_size) {
+
+	Size2 size = Size2(MAX(0, p_size.width), MAX(0, p_size.height));
+
+	if (icon_min_size != size) {
+		icon_min_size = size;
+		update();
+		minimum_size_changed();
+	}
+}
+
+Size2 Button::get_icon_min_size() const {
+
+	return icon_min_size;
+}
+
+void Button::set_icon_max_size(const Size2 &p_size) {
+
+	Size2 size = Size2(MAX(0, p_size.width), MAX(0, p_size.height));
+
+	if (icon_max_size != size) {
+		icon_max_size = size;
+		update();
+		minimum_size_changed();
+	}
+}
+
+Size2 Button::get_icon_max_size() const {
+
+	return icon_max_size;
+}
+
+float Button::_clamp_icon_scale(const Size2 &p_icon_size, float p_scale) const {
+
+	if (p_icon_size.width <= 0 || p_icon_size.height <= 0)
+		return 0.0;
+
+	// The icon keeps its aspect ratio: it is at least icon_min_size on each bounded axis...
+	float min_scale = 0.0;
+	if (icon_min_size.width > 0)
+		min_scale = MAX(min_scale, icon_min_size.width / p_icon_size.width);
+	if (icon_min_size.height > 0)
+		min_scale = MAX(min_scale, icon_min_size.height / p_icon_size.height);
+
+	float scale = MAX(p_scale, min_scale);
+
+	// ...and at most icon_max_size, which wins when both bounds conflict
+	if (icon_max_size.width > 0)
+		scale = MIN(scale, icon_max_size.width / p_icon_size.width);
+	if (icon_max_size.height > 0)
+		scale = MIN(scale, icon_max_size.height / p_icon_size.height);
+
+	return scale;
+}
+
+bool Button::_has_icon_bounds() const {
+
+	return icon_min_size != Size2() || icon_max_size != Size2();
+}
+
 Size2 Button::get_minimum_size() const {
 
 	Size2 minsize = get_font("font")->get_string_size(text);
@@ -86,13 +146,29 @@ Size2 Button::get_minimum_size() const {
 		_icon = icon;
 
 	if (!_icon.is_null()) {
-		if (is_icon_scaling()) {
+		if (is_icon_scaling() && !_has_icon_bounds()) {
+			// No icon_min_size/icon_max_size: original behaviour of scalable buttons, unchanged
 			Ref<StyleBox> style = get_stylebox("normal");
 			Size2 size = get_size() - style->get_minimum_size();
 			float icon_scale = MIN(size.x / _icon->get_width(), size.y / _icon->get_height());
 
 			minsize.height = MAX(minsize.height, MIN(24.0, _icon->get_height() * icon_scale));
 			minsize.width += MIN(24.0, _icon->get_width() * icon_scale);
+		} else if (is_icon_scaling()) {
+			// The scaled icon fits the available height, so its width only depends on the height.
+			// Using the same scale as the drawing code keeps the minimum size and the drawing consistent.
+			float icon_scale = 0.0;
+			float available_height = get_size().height - get_stylebox("normal")->get_minimum_size().height;
+
+			if (available_height > 0 && _icon->get_height() > 0) {
+				icon_scale = available_height / _icon->get_height();
+			}
+
+			icon_scale = _clamp_icon_scale(_icon->get_size(), icon_scale);
+
+			// The button is at least as tall as the smallest allowed icon (icon_min_size)
+			minsize.height = MAX(minsize.height, _icon->get_height() * _clamp_icon_scale(_icon->get_size(), 0.0));
+			minsize.width += _icon->get_width() * icon_scale;
 		} else {
 			minsize.height = MAX(minsize.height, _icon->get_height());
 			minsize.width += _icon->get_width();
@@ -106,6 +182,11 @@ Size2 Button::get_minimum_size() const {
 }
 
 void Button::_notification(int p_what) {
+
+	if (p_what == NOTIFICATION_RESIZED && is_icon_scaling() && _has_icon_bounds()) {
+		// With icon bounds, the width of a scaled icon depends on the height of the button
+		minimum_size_changed();
+	}
 
 	if (p_what == NOTIFICATION_DRAW) {
 
@@ -126,8 +207,16 @@ void Button::_notification(int p_what) {
 		Point2 icon_ofs = Point2();
 
 		if (!_icon.is_null()) {
-			if (is_icon_scaling()) {
+			if (is_icon_scaling() && !_has_icon_bounds()) {
+				// original behaviour of scalable buttons, unchanged
 				icon_scale = MIN((size.width - minimum_style_size.x) / _icon->get_width(), (size.height - minimum_style_size.y) / _icon->get_height());
+			} else if (is_icon_scaling()) {
+				if (_icon->get_width() > 0 && _icon->get_height() > 0) {
+					icon_scale = MAX(0, MIN((size.width - minimum_style_size.x) / _icon->get_width(), (size.height - minimum_style_size.y) / _icon->get_height()));
+					icon_scale = _clamp_icon_scale(_icon->get_size(), icon_scale);
+				} else {
+					icon_scale = 0.0;
+				}
 			}
 
 			icon_ofs = Point2(_icon->get_width() * icon_scale + get_constant("hseparation"), 0);
@@ -183,83 +272,58 @@ void Button::_notification(int p_what) {
 		int text_clip = MAX(0, size.width - minimum_style_size.width - icon_ofs.width);
 
 		if (autowrap) {
-			float line_y_size = string_size.y;
-			Point2 text_ofs = size - minimum_style_size - icon_ofs;
+			// Theme constant, can be negative to tighten the lines.
+			int line_spacing = get_constant("line_spacing");
+			float line_height = MAX(1.0, font->get_height() + line_spacing);
+			Size2 text_area = size - minimum_style_size - icon_ofs;
+			int max_lines = MAX(1, (int)Math::floor((text_area.height + line_spacing) / line_height));
+
 			Vector<String> splitted_text = text.split(" ");
-			Size2 global_string_size = Size2(0.0, line_y_size);
-			float text_y_size = line_y_size;
 			Vector<String> lines;
 			String current_line = "";
-			String appended_string = "";
 
 			for (int index = 0; index < splitted_text.size(); index++) {
-				String current_string = appended_string + splitted_text[index];
-				Size2 current_string_size = font->get_string_size(current_string);
+				String candidate = current_line.empty() ? splitted_text[index] : current_line + " " + splitted_text[index];
 
-				if (ceil(global_string_size.x + current_string_size.x) >= floor(text_ofs.x)) {
-					global_string_size.x = 0;
-
-					if (ceil(global_string_size.y + line_y_size) > floor(text_ofs.y)) {
-						// Cannot fit the rest of the string
-						lines.push_back(current_line + current_string);
-						current_line = "";
-
-						break;
-					} else {
-						lines.push_back(current_line);
-
-						// Line spacing by default: 2 pixels.
-						global_string_size.y += line_y_size + font->get_ascent();
-						text_y_size += line_y_size;
-						current_line = "" + splitted_text[index];
-					}
+				if (current_line.empty() || font->get_string_size(candidate).width <= text_area.width) {
+					current_line = candidate;
+				} else if (lines.size() + 1 >= max_lines) {
+					// Cannot fit the rest of the string
+					current_line = candidate;
+					break;
 				} else {
-					current_line += current_string;
-					global_string_size.x += current_string_size.x;
-
-					appended_string = " ";
+					lines.push_back(current_line);
+					current_line = splitted_text[index];
 				}
 			}
-
-			// In order to be able to use it to compute the y offset
-			global_string_size.x = 0;
 
 			if (current_line.length() > 0) {
 				lines.push_back(current_line);
 			}
 
-			// Reset the anchor offset point
-			text_ofs = (size - minimum_style_size - icon_ofs) / 2.0;
-			text_ofs.y -= (text_y_size - font->get_ascent()) / 2.0;
-			float origin_x_offset = text_ofs.x;
+			// Center the whole block vertically, the style offset is applied once.
+			float block_height = lines.size() * line_height - line_spacing;
+			float line_y = style->get_offset().y + (text_area.height - block_height) / 2.0 + font->get_ascent();
 
 			for (int index = 0; index < lines.size(); index++) {
 
-				Size2 line_string_size = font->get_string_size(lines[index]);
-				text_ofs -= line_string_size / 2.0;
+				float line_width = font->get_string_size(lines[index]).width;
+				float line_x = 0;
 
 				switch (align) {
 					case ALIGN_LEFT: {
-						text_ofs.x = style->get_margin(MARGIN_LEFT) + icon_ofs.x;
-						text_ofs.y += style->get_offset().y;
+						line_x = style->get_margin(MARGIN_LEFT) + icon_ofs.x;
 					} break;
 					case ALIGN_CENTER: {
-						if (text_ofs.x < 0)
-							text_ofs.x = 0;
-						text_ofs += icon_ofs;
-						text_ofs += style->get_offset();
+						line_x = MAX(0, (text_area.width - line_width) / 2.0) + icon_ofs.x + style->get_offset().x;
 					} break;
 					case ALIGN_RIGHT: {
-						text_ofs.x = MAX(icon_ofs.width + minimum_style_size.width, size.x - style->get_margin(MARGIN_RIGHT) - line_string_size.x);
-						text_ofs.y += style->get_offset().y;
+						line_x = MAX(icon_ofs.width + minimum_style_size.width, size.x - style->get_margin(MARGIN_RIGHT) - line_width);
 					} break;
 				}
 
-				text_ofs.y += font->get_ascent();
-				font->draw(ci, text_ofs.floor(), lines[index], color, clip_text ? text_clip : -1);
-
-				text_ofs.x = origin_x_offset;
-				text_ofs.y += line_y_size;
+				font->draw(ci, Point2(line_x, line_y).floor(), lines[index], color, clip_text ? text_clip : -1);
+				line_y += line_height;
 			}
 
 		} else {
@@ -381,6 +445,10 @@ void Button::_bind_methods() {
 	ObjectTypeDB::bind_method(_MD("set_flat", "enabled"), &Button::set_flat);
 	ObjectTypeDB::bind_method(_MD("set_icon_scale", "enable"), &Button::set_icon_scale);
 	ObjectTypeDB::bind_method(_MD("is_icon_scaling"), &Button::is_icon_scaling);
+	ObjectTypeDB::bind_method(_MD("set_icon_min_size", "size"), &Button::set_icon_min_size);
+	ObjectTypeDB::bind_method(_MD("get_icon_min_size"), &Button::get_icon_min_size);
+	ObjectTypeDB::bind_method(_MD("set_icon_max_size", "size"), &Button::set_icon_max_size);
+	ObjectTypeDB::bind_method(_MD("get_icon_max_size"), &Button::get_icon_max_size);
 	ObjectTypeDB::bind_method(_MD("set_icon_modulate", "modulate"), &Button::set_modulate);
 	ObjectTypeDB::bind_method(_MD("get_icon_modulate"), &Button::get_modulate);
 	ObjectTypeDB::bind_method(_MD("set_autowrap", "enable"), &Button::set_autowrap);
@@ -398,6 +466,8 @@ void Button::_bind_methods() {
 	ADD_PROPERTYNZ(PropertyInfo(Variant::STRING, "text", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_DEFAULT_INTL), _SCS("set_text"), _SCS("get_text"));
 	ADD_PROPERTYNZ(PropertyInfo(Variant::OBJECT, "icon", PROPERTY_HINT_RESOURCE_TYPE, "Texture"), _SCS("set_button_icon"), _SCS("get_button_icon"));
 	ADD_PROPERTYNZ(PropertyInfo(Variant::BOOL, "icon_scale"), _SCS("set_icon_scale"), _SCS("is_icon_scaling"));
+	ADD_PROPERTYNZ(PropertyInfo(Variant::VECTOR2, "icon_min_size"), _SCS("set_icon_min_size"), _SCS("get_icon_min_size"));
+	ADD_PROPERTYNZ(PropertyInfo(Variant::VECTOR2, "icon_max_size"), _SCS("set_icon_max_size"), _SCS("get_icon_max_size"));
 	ADD_PROPERTYNO(PropertyInfo(Variant::COLOR, "modulate"), _SCS("set_icon_modulate"), _SCS("get_icon_modulate"));
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "flat"), _SCS("set_flat"), _SCS("is_flat"));
 	ADD_PROPERTYNZ(PropertyInfo(Variant::BOOL, "autowrap"), _SCS("set_autowrap"), _SCS("has_autowrap"));
@@ -411,6 +481,8 @@ Button::Button(const String &p_text) {
 	clip_text = false;
 	autowrap = false;
 	icon_scale = false;
+	icon_min_size = Size2();
+	icon_max_size = Size2();
 	modulate = Color(1, 1, 1, 1);
 	set_stop_mouse(true);
 	set_text(p_text);

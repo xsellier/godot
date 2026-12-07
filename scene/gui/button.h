@@ -53,8 +53,13 @@ private:
 	bool autowrap;
 	bool clip_text;
 	bool icon_scale;
+	Size2 icon_min_size;
+	Size2 icon_max_size;
 	Color modulate;
 	TextAlign align;
+
+	float _clamp_icon_scale(const Size2 &p_icon_size, float p_scale) const;
+	bool _has_icon_bounds() const;
 
 protected:
 	virtual Size2 get_minimum_size() const;
@@ -72,6 +77,12 @@ public:
 
 	void set_icon_scale(bool p_icon_scale);
 	bool is_icon_scaling() const;
+
+	// Bounds of the scaled icon, in pixels. 0 means no bound on that axis.
+	void set_icon_min_size(const Size2 &p_size);
+	Size2 get_icon_min_size() const;
+	void set_icon_max_size(const Size2 &p_size);
+	Size2 get_icon_max_size() const;
 
 	void set_modulate(const Color &p_tex);
 	Color get_modulate() const;

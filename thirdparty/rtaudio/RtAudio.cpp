@@ -5312,6 +5312,10 @@ unsigned int RtApiDs :: getDeviceCount( void )
     error( RtAudioError::WARNING );
   }
 
+  // -- GODOT start --
+  // Godot only plays sound. Probing the capture devices opens every microphone
+  // (DirectSoundCaptureCreate), which makes Windows report that the game uses the microphone.
+#if 0
   // Query DirectSoundCapture devices.
   probeInfo.isInput = true;
   result = DirectSoundCaptureEnumerate( (LPDSENUMCALLBACK) deviceQueryCallback, &probeInfo );
@@ -5320,6 +5324,8 @@ unsigned int RtApiDs :: getDeviceCount( void )
     errorText_ = errorStream_.str();
     error( RtAudioError::WARNING );
   }
+#endif
+  // -- GODOT end --
 
   // Clean out any devices that may have disappeared (code update submitted by Eli Zehngut).
   for ( unsigned int i=0; i<dsDevices.size(); ) {

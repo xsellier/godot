@@ -6511,6 +6511,8 @@
 		</theme_item>
 		<theme_item name="hseparation" type="int">
 		</theme_item>
+		<theme_item name="line_spacing" type="int">
+		</theme_item>
 		<theme_item name="normal" type="StyleBox">
 		</theme_item>
 		<theme_item name="pressed" type="StyleBox">
@@ -42971,6 +42973,8 @@
 		<theme_item name="hover" type="StyleBox">
 		</theme_item>
 		<theme_item name="hseparation" type="int">
+		</theme_item>
+		<theme_item name="line_spacing" type="int">
 		</theme_item>
 		<theme_item name="normal" type="StyleBox">
 		</theme_item>

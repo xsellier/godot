@@ -106,6 +106,8 @@ static int video_driver_idx = -1;
 static int audio_driver_idx = -1;
 static int audio_output_latency = 25;
 static int mixer_latency = 10;
+static bool audio_output_latency_override = false;
+static bool mixer_latency_override = false;
 static String locale;
 static bool use_debug_profiler = false;
 static bool force_lowdpi = false;
@@ -440,21 +442,23 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 				goto error;
 			}
 
-		} else if (I->get() == "-output_latency") { // audio driver
+		} else if (I->get() == "-output_latency") { // audio output latency
 
 			if (I->next()) {
 
 				audio_output_latency = I->next()->get().to_int();
+				audio_output_latency_override = true;
 				N = I->next()->next();
 			} else {
 				goto error;
 			}
 
-		} else if (I->get() == "-mixer_latency") { // audio driver
+		} else if (I->get() == "-mixer_latency") { // audio mixer latency
 
 			if (I->next()) {
 
 				mixer_latency = I->next()->get().to_int();
+				mixer_latency_override = true;
 				N = I->next()->next();
 			} else {
 				goto error;
@@ -750,6 +754,12 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	GLOBAL_DEF("display/always_on_top", video_mode.always_on_top);
 	GLOBAL_DEF("audio/output_latency", audio_output_latency);
 	GLOBAL_DEF("audio/mixer_latency", mixer_latency);
+
+	// GLOBAL_DEF keeps the value of engine.cfg: the command line must override it explicitly
+	if (audio_output_latency_override)
+		Globals::get_singleton()->set("audio/output_latency", audio_output_latency);
+	if (mixer_latency_override)
+		Globals::get_singleton()->set("audio/mixer_latency", mixer_latency);
 
 	use_vsync = GLOBAL_DEF("display/use_vsync", use_vsync);
 	GLOBAL_DEF("display/test_width", 0);
@@ -1716,6 +1726,9 @@ void Main::cleanup() {
 
 	OS::get_singleton()->delete_main_loop();
 
+	// Run the remaining deferred calls while the servers, the scene types and Globals still exist
+	message_queue->flush();
+
 	OS::get_singleton()->_cmdline.clear();
 	OS::get_singleton()->_execpath = "";
 	OS::get_singleton()->_local_clipboard = "";
@@ -1746,7 +1759,7 @@ void Main::cleanup() {
 	if (globals)
 		memdelete(globals);
 
-	message_queue->flush();
+	// No flush here: the servers and Globals are gone. The destructor releases the pending arguments.
 	memdelete(message_queue);
 
 	unregister_core_driver_types();

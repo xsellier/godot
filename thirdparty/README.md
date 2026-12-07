@@ -50,7 +50,7 @@ Use UI font if exists, because it has tight vertial metrix and good for UI.
 ## freetype
 
 - Upstream: https://www.freetype.org
-- Version: 2.8.1
+- Version: 2.10.1
 - License: FreeType License (BSD-like)
 
 Files extracted from upstream source:
@@ -327,6 +327,9 @@ Files extracted from upstream source:
 Files extracted from upstream source:
 
 - `RtAudio.{cpp,h}`
+
+Important: Some local changes, marked with `// -- GODOT start --`:
+the DirectSound backend no longer probes capture devices (microphones).
 
 
 ## speex

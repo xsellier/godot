@@ -196,7 +196,7 @@ Error DynamicFontAtSize::_load() {
 		ERR_FAIL_V(ERR_UNCONFIGURED);
 	}
 
-	//error = FT_New_Face( library, src_path.utf8().get_data(),0,&face );
+	// error = FT_New_Face( library, src_path.utf8().get_data(),0,&face );
 
 	if (error == FT_Err_Unknown_File_Format) {
 		FT_Done_FreeType(library);
@@ -262,7 +262,7 @@ const Pair<const DynamicFontAtSize::Character *, DynamicFontAtSize *> DynamicFon
 
 	if (!chr->found) {
 
-		//not found, try in fallbacks
+		// not found, try in fallbacks
 		for (int i = 0; i < p_fallbacks.size(); i++) {
 
 			DynamicFontAtSize *fb = const_cast<DynamicFontAtSize *>(p_fallbacks[i].ptr());
@@ -279,7 +279,7 @@ const Pair<const DynamicFontAtSize::Character *, DynamicFontAtSize *> DynamicFon
 			return Pair<const Character *, DynamicFontAtSize *>(fallback_chr, fb);
 		}
 
-		//not found, try 0xFFFD to display 'not found'.
+		// not found, try 0xFFFD to display 'not found'.
 		const_cast<DynamicFontAtSize *>(this)->_update_char(0xFFFD);
 		chr = char_map.getptr(0xFFFD);
 		ERR_FAIL_COND_V(!chr, (Pair<const Character *, DynamicFontAtSize *>(NULL, NULL)));
@@ -340,6 +340,13 @@ float DynamicFontAtSize::draw_char(RID p_canvas_item, const Point2 &p_pos, CharT
 			cpos.x += ch->h_align;
 			cpos.y -= font->get_ascent();
 			cpos.y += ch->v_align;
+
+			// The glyph texture is rasterized on a grid of 1/oversampling. Every glyph of a text is put
+			// on that grid (fractional ascent, spaces, kerning...), so with nearest filtering the GPU
+			// samples all glyphs the same way instead of hitting texel borders on some of them.
+			// Only the quad is aligned, the pen position (advance) does not change.
+			cpos.x = Math::round(cpos.x * font->oversampling) / font->oversampling;
+			cpos.y = Math::round(cpos.y * font->oversampling) / font->oversampling;
 			Color modulate = p_modulate;
 			if (FT_HAS_COLOR(font->face)) {
 				modulate.r = modulate.g = modulate.b = 1.0;
@@ -352,6 +359,44 @@ float DynamicFontAtSize::draw_char(RID p_canvas_item, const Point2 &p_pos, CharT
 	}
 
 	return advance;
+}
+
+float DynamicFontAtSize::get_kerning(CharType p_char, CharType p_next, const Vector<Ref<DynamicFontAtSize> > &p_fallbacks) const {
+
+	if (!valid || !p_next)
+		return 0;
+
+	_THREAD_SAFE_METHOD_
+
+	uint64_t key = ((uint64_t)p_char << 32) | (uint64_t)(uint32_t)p_next;
+	const float *cached = kerning_cache.getptr(key);
+	if (cached)
+		return *cached;
+
+	const_cast<DynamicFontAtSize *>(this)->_update_char(p_char);
+	const_cast<DynamicFontAtSize *>(this)->_update_char(p_next);
+
+	Pair<const Character *, DynamicFontAtSize *> first = _find_char_with_font(p_char, p_fallbacks);
+	Pair<const Character *, DynamicFontAtSize *> second = _find_char_with_font(p_next, p_fallbacks);
+
+	float kerning = 0;
+
+	// Only between two glyphs of the same font. FreeType wants glyph indices, not character codes.
+	if (first.first && second.first && first.second == second.second && first.second->valid && FT_HAS_KERNING(first.second->face)) {
+
+		DynamicFontAtSize *font = first.second;
+		FT_UInt glyph_a = FT_Get_Char_Index(font->face, p_char);
+		FT_UInt glyph_b = FT_Get_Char_Index(font->face, p_next);
+
+		FT_Vector delta;
+		if (glyph_a && glyph_b && FT_Get_Kerning(font->face, glyph_a, glyph_b, FT_KERNING_DEFAULT, &delta) == 0) {
+			// grid fitted at the rasterized size, so a whole number of texture pixels
+			kerning = (delta.x / 64.0) / font->oversampling * font->scale_color_font;
+		}
+	}
+
+	kerning_cache[key] = kerning;
+	return kerning;
 }
 
 unsigned long DynamicFontAtSize::_ft_stream_io(FT_Stream stream, unsigned long offset, unsigned char *buffer, unsigned long count) {
@@ -400,7 +445,7 @@ DynamicFontAtSize::TexturePosition DynamicFontAtSize::_find_texture_pos_for_glyp
 		if (ct.texture->get_format() != p_image_format)
 			continue;
 
-		if (mw > ct.texture_size || mh > ct.texture_size) //too big for this texture
+		if (mw > ct.texture_size || mh > ct.texture_size) // too big for this texture
 			continue;
 
 		ret.y = 0x7FFFFFFF;
@@ -424,22 +469,22 @@ DynamicFontAtSize::TexturePosition DynamicFontAtSize::_find_texture_pos_for_glyp
 		}
 
 		if (ret.y == 0x7FFFFFFF || ret.y + mh > ct.texture_size)
-			continue; //fail, could not fit it here
+			continue; // fail, could not fit it here
 
 		ret.index = i;
 		break;
 	}
 
 	if (ret.index == -1) {
-		//could not find texture to fit, create one
+		// could not find texture to fit, create one
 		ret.x = 0;
 		ret.y = 0;
 
 		int texsize = MAX(id.size * oversampling * 8, 256);
 		if (mw > texsize)
-			texsize = mw; //special case, adapt to it?
+			texsize = mw; // special case, adapt to it?
 		if (mh > texsize)
-			texsize = mh; //special case, adapt to it?
+			texsize = mh; // special case, adapt to it?
 
 		texsize = next_power_of_2(texsize);
 
@@ -447,10 +492,10 @@ DynamicFontAtSize::TexturePosition DynamicFontAtSize::_find_texture_pos_for_glyp
 
 		CharTexture tex;
 		tex.texture_size = texsize;
-		tex.imgdata.resize(texsize * texsize * p_color_size); //grayscale alpha
+		tex.imgdata.resize(texsize * texsize * p_color_size); // grayscale alpha
 
 		{
-			//zero texture
+			// zero texture
 			DVector<uint8_t>::Write w = tex.imgdata.write();
 			ERR_FAIL_COND_V(texsize * texsize * p_color_size > tex.imgdata.size(), ret);
 
@@ -471,7 +516,7 @@ DynamicFontAtSize::TexturePosition DynamicFontAtSize::_find_texture_pos_for_glyp
 			}
 		}
 		tex.offsets.resize(texsize);
-		for (int i = 0; i < texsize; i++) //zero offsets
+		for (int i = 0; i < texsize; i++) // zero offsets
 			tex.offsets[i] = 0;
 
 		textures.push_back(tex);
@@ -497,7 +542,7 @@ DynamicFontAtSize::Character DynamicFontAtSize::_bitmap_to_character(FT_Bitmap b
 	TexturePosition tex_pos = _find_texture_pos_for_glyph(color_size, require_format, mw, mh);
 	ERR_FAIL_COND_V(tex_pos.index < 0, Character::not_found());
 
-	//fit character in char texture
+	// fit character in char texture
 
 	CharTexture &tex = textures[tex_pos.index];
 
@@ -513,11 +558,11 @@ DynamicFontAtSize::Character DynamicFontAtSize::_bitmap_to_character(FT_Bitmap b
 					case FT_PIXEL_MODE_MONO: {
 						int byte = i * bitmap.pitch + (j >> 3);
 						int bit = 1 << (7 - (j % 8));
-						wr[ofs + 0] = 255; //grayscale as 1
+						wr[ofs + 0] = 255; // grayscale as 1
 						wr[ofs + 1] = (bitmap.buffer[byte] & bit) ? 255 : 0;
 					} break;
 					case FT_PIXEL_MODE_GRAY:
-						wr[ofs + 0] = 255; //grayscale as 1
+						wr[ofs + 0] = 255; // grayscale as 1
 						wr[ofs + 1] = bitmap.buffer[i * bitmap.pitch + j];
 						break;
 					case FT_PIXEL_MODE_BGRA: {
@@ -537,7 +582,7 @@ DynamicFontAtSize::Character DynamicFontAtSize::_bitmap_to_character(FT_Bitmap b
 		}
 	}
 
-	//blit to image and texture
+	// blit to image and texture
 	{
 		Image img(tex.texture_size, tex.texture_size, 0, require_format, tex.imgdata);
 
@@ -545,7 +590,7 @@ DynamicFontAtSize::Character DynamicFontAtSize::_bitmap_to_character(FT_Bitmap b
 			tex.texture.instance();
 			tex.texture->create_from_image(img, Texture::FLAG_VIDEO_SURFACE | texture_flags);
 		} else {
-			tex.texture->set_data(img); //update
+			tex.texture->set_data(img); // update
 		}
 	}
 
@@ -601,7 +646,11 @@ void DynamicFontAtSize::_update_char(CharType p_char) {
 			break;
 	}
 
-	int error = FT_Load_Char(face, p_char, FT_HAS_COLOR(face) ? FT_LOAD_COLOR : FT_LOAD_DEFAULT | (font->force_autohinter ? FT_LOAD_FORCE_AUTOHINT : 0) | ft_hinting);
+	int ft_flags = FT_LOAD_DEFAULT | ft_hinting | (font->force_autohinter ? FT_LOAD_FORCE_AUTOHINT : 0);
+	if (FT_HAS_COLOR(face))
+		ft_flags |= FT_LOAD_COLOR;
+
+	int error = FT_Load_Char(face, p_char, ft_flags);
 	if (error) {
 		char_map[p_char] = character;
 		return;
@@ -622,6 +671,7 @@ void DynamicFontAtSize::update_oversampling() {
 
 	textures.clear();
 	char_map.clear();
+	kerning_cache.clear();
 	oversampling = font_oversampling;
 	valid = false;
 	_load();
@@ -723,6 +773,20 @@ void DynamicFont::set_use_filter(bool p_enable) {
 	_reload_cache();
 }
 
+bool DynamicFont::get_use_kerning() const {
+
+	return use_kerning;
+}
+
+void DynamicFont::set_use_kerning(bool p_enable) {
+
+	if (use_kerning == p_enable)
+		return;
+	use_kerning = p_enable;
+	emit_changed();
+	_change_notify();
+}
+
 bool DynamicFontData::is_antialiased() const {
 
 	return antialiased;
@@ -808,6 +872,8 @@ Size2 DynamicFont::get_char_size(CharType p_char, CharType p_next) const {
 		return Size2(1, 1);
 
 	Size2 ret = data_at_size->get_char_size(p_char, p_next, fallback_data_at_size);
+	if (use_kerning && p_next)
+		ret.width += data_at_size->get_kerning(p_char, p_next, fallback_data_at_size);
 	if (p_char == ' ')
 		ret.width += spacing_space + spacing_char;
 	else if (p_next)
@@ -831,7 +897,12 @@ float DynamicFont::draw_char(RID p_canvas_item, const Point2 &p_pos, CharType p_
 		spacing += spacing_space;
 	}
 
-	return data_at_size->draw_char(p_canvas_item, p_pos, p_char, p_next, p_modulate, fallback_data_at_size) + spacing;
+	float advance = data_at_size->draw_char(p_canvas_item, p_pos, p_char, p_next, p_modulate, fallback_data_at_size) + spacing;
+	// same kerning as get_char_size(), so what is measured is what is drawn
+	if (use_kerning && p_next)
+		advance += data_at_size->get_kerning(p_char, p_next, fallback_data_at_size);
+
+	return advance;
 }
 
 void DynamicFont::set_fallback(int p_idx, const Ref<DynamicFontData> &p_data) {
@@ -846,7 +917,7 @@ void DynamicFont::add_fallback(const Ref<DynamicFontData> &p_data) {
 
 	ERR_FAIL_COND(p_data.is_null());
 	fallbacks.push_back(p_data);
-	fallback_data_at_size.push_back(fallbacks[fallbacks.size() - 1]->_get_dynamic_font_at_size(cache_id)); //const..
+	fallback_data_at_size.push_back(fallbacks[fallbacks.size() - 1]->_get_dynamic_font_at_size(cache_id)); // const..
 
 	_change_notify();
 	emit_changed();
@@ -935,6 +1006,8 @@ void DynamicFont::_bind_methods() {
 	ObjectTypeDB::bind_method(_MD("get_use_mipmaps"), &DynamicFont::get_use_mipmaps);
 	ObjectTypeDB::bind_method(_MD("set_use_filter", "enable"), &DynamicFont::set_use_filter);
 	ObjectTypeDB::bind_method(_MD("get_use_filter"), &DynamicFont::get_use_filter);
+	ObjectTypeDB::bind_method(_MD("set_use_kerning", "enable"), &DynamicFont::set_use_kerning);
+	ObjectTypeDB::bind_method(_MD("get_use_kerning"), &DynamicFont::get_use_kerning);
 	ObjectTypeDB::bind_method(_MD("set_spacing", "type", "value"), &DynamicFont::set_spacing);
 	ObjectTypeDB::bind_method(_MD("get_spacing", "type"), &DynamicFont::get_spacing);
 
@@ -951,6 +1024,7 @@ void DynamicFont::_bind_methods() {
 	ADD_PROPERTYINZ(PropertyInfo(Variant::INT, "extra_spacing/space"), _SCS("set_spacing"), _SCS("get_spacing"), SPACING_SPACE);
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "font/use_mipmaps"), _SCS("set_use_mipmaps"), _SCS("get_use_mipmaps"));
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "font/use_filter"), _SCS("set_use_filter"), _SCS("get_use_filter"));
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "font/use_kerning"), _SCS("set_use_kerning"), _SCS("get_use_kerning"));
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "font/font", PROPERTY_HINT_RESOURCE_TYPE, "DynamicFontData"), _SCS("set_font_data"), _SCS("get_font_data"));
 
 	BIND_CONSTANT(SPACING_TOP);
@@ -971,6 +1045,7 @@ DynamicFont::DynamicFont() :
 	spacing_bottom = 0;
 	spacing_char = 0;
 	spacing_space = 0;
+	use_kerning = false; // off by default: layouts made without kerning keep their width
 
 	if (dynamic_font_mutex) {
 

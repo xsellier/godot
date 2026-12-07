@@ -142,7 +142,7 @@ Error MessageQueue::push_notification(ObjectID p_id, int p_notification) {
 
 	msg->type = TYPE_NOTIFICATION;
 	msg->instance_ID = p_id;
-	//msg->target;
+	// msg->target;
 	msg->notification = p_notification;
 
 	buffer_end += sizeof(Message);
@@ -272,14 +272,19 @@ void MessageQueue::flush() {
 
 	uint32_t read_pos = 0;
 
-	//using reverse locking strategy
+	// using reverse locking strategy
 	_THREAD_SAFE_LOCK_
-	ERR_FAIL_COND(flushing);
+	if (flushing) {
+		// Re-entrant flush (from a deferred call): release the lock, otherwise every other
+		// thread pushing a deferred call would block forever on it
+		_THREAD_SAFE_UNLOCK_
+		ERR_FAIL_COND(flushing);
+	}
 	flushing = true;
 
 	while (read_pos < buffer_end) {
 
-		//lock on each interation, so a call can re-add itself to the message queue
+		// lock on each interation, so a call can re-add itself to the message queue
 
 		Message *message = (Message *)&buffer[read_pos];
 
@@ -287,7 +292,7 @@ void MessageQueue::flush() {
 		if ((message->type & FLAG_MASK) != TYPE_NOTIFICATION)
 			advance += sizeof(Variant) * message->args;
 
-		//pre-advance so this function is reentrant
+		// pre-advance so this function is reentrant
 		read_pos += advance;
 
 		_THREAD_SAFE_UNLOCK_

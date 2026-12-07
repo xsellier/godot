@@ -42,11 +42,12 @@
 #include "scene/main/viewport.h"
 #include "scene/resources/packed_scene.h"
 #include "script_editor_debugger.h"
+#include "script_language.h"
 
 void SceneTreeDock::_unhandled_key_input(InputEvent p_event) {
 
 	if (get_viewport()->get_modal_stack_top())
-		return; //ignore because of modal window
+		return; // ignore because of modal window
 
 	if (!p_event.key.pressed || p_event.key.echo)
 		return;
@@ -77,6 +78,10 @@ void SceneTreeDock::_unhandled_key_input(InputEvent p_event) {
 		_tool_selected(TOOL_ERASE, true);
 	} else if (ED_IS_SHORTCUT("scene_tree/copy_node_path", p_event)) {
 		_tool_selected(TOOL_COPY_NODE_PATH);
+	} else if (ED_IS_SHORTCUT("scene_tree/copy_node", p_event)) {
+		_tool_selected(TOOL_COPY);
+	} else if (ED_IS_SHORTCUT("scene_tree/paste_node", p_event)) {
+		_tool_selected(TOOL_PASTE);
 	} else if (ED_IS_SHORTCUT("scene_tree/delete", p_event)) {
 		_tool_selected(TOOL_ERASE);
 	}
@@ -88,7 +93,7 @@ void SceneTreeDock::instance(const String &p_file) {
 	if (!parent || !edited_scene) {
 
 		current_option = -1;
-		//accept->get_cancel()->hide();
+		// accept->get_cancel()->hide();
 		accept->get_ok()->set_text(TTR("OK :("));
 		accept->set_text(TTR("No parent to instance a child at."));
 		accept->popup_centered_minsize();
@@ -134,7 +139,7 @@ void SceneTreeDock::_perform_instance_scenes(const Vector<String> &p_files, Node
 		Ref<PackedScene> sdata = ResourceLoader::load(p_files[i]);
 		if (!sdata.is_valid()) {
 			current_option = -1;
-			//accept->get_cancel()->hide();
+			// accept->get_cancel()->hide();
 			accept->get_ok()->set_text(TTR("Ugh"));
 			accept->set_text(vformat(TTR("Error loading scene from %s"), p_files[i]));
 			accept->popup_centered_minsize();
@@ -145,7 +150,7 @@ void SceneTreeDock::_perform_instance_scenes(const Vector<String> &p_files, Node
 		Node *instanced_scene = sdata->instance(true);
 		if (!instanced_scene) {
 			current_option = -1;
-			//accept->get_cancel()->hide();
+			// accept->get_cancel()->hide();
 			accept->get_ok()->set_text(TTR("Ugh"));
 			accept->set_text(vformat(TTR("Error instancing scene from %s"), p_files[i]));
 			accept->popup_centered_minsize();
@@ -177,7 +182,7 @@ void SceneTreeDock::_perform_instance_scenes(const Vector<String> &p_files, Node
 		return;
 	}
 
-	//instanced_scene->generate_instance_state();
+	// instanced_scene->generate_instance_state();
 
 	editor_data->get_undo_redo().create_action(TTR("Instance Scene(s)"));
 
@@ -275,7 +280,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 
 		case TOOL_NEW: {
 
-			//if (!_validate_no_foreign())
+			// if (!_validate_no_foreign())
 			//	break;
 			create_dialog->popup(true);
 		} break;
@@ -297,7 +302,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 				break;
 			}
 
-			//if (!_validate_no_foreign())
+			// if (!_validate_no_foreign())
 			//	break;
 
 			file->set_mode(EditorFileDialog::MODE_OPEN_FILE);
@@ -309,7 +314,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 				file->add_filter("*." + extensions[i] + " ; " + extensions[i].to_upper());
 			}
 
-			//file->set_current_path(current_path);
+			// file->set_current_path(current_path);
 			file->popup_centered_ratio();
 
 		} break;
@@ -323,10 +328,10 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			if (!current)
 				break;
 
-			//if (!_validate_no_foreign())
+			// if (!_validate_no_foreign())
 			//	break;
-			//connect_dialog->popup_centered_ratio();
-			//connect_dialog->set_node(current);
+			// connect_dialog->popup_centered_ratio();
+			// connect_dialog->set_node(current);
 
 		} break;
 		case TOOL_GROUP: {
@@ -334,10 +339,10 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			Node *current = scene_tree->get_selected();
 			if (!current)
 				break;
-			//if (!_validate_no_foreign())
+			// if (!_validate_no_foreign())
 			//	break;
-			//groups_editor->set_current(current);
-			//groups_editor->popup_centered_ratio();
+			// groups_editor->set_current(current);
+			// groups_editor->popup_centered_ratio();
 		} break;
 		case TOOL_ATTACH_SCRIPT: {
 
@@ -345,7 +350,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			if (!selected)
 				break;
 
-			//if (!_validate_no_foreign())
+			// if (!_validate_no_foreign())
 			//	break;
 
 			Ref<Script> existing = selected->get_script();
@@ -355,7 +360,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 				String path = selected->get_filename();
 				script_create_dialog->config(selected->get_type(), path);
 				script_create_dialog->popup_centered(Size2(300, 290));
-				//script_create_dialog->popup_centered_minsize();
+				// script_create_dialog->popup_centered_minsize();
 			}
 
 		} break;
@@ -380,7 +385,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			if (scene_tree->get_selected() == edited_scene) {
 
 				current_option = -1;
-				//accept->get_cancel()->hide();
+				// accept->get_cancel()->hide();
 				accept->get_ok()->set_text(TTR("I see.."));
 				accept->set_text(TTR("This operation can't be done on the tree root."));
 				accept->popup_centered_minsize();
@@ -442,7 +447,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			if (editor_selection->is_selected(edited_scene)) {
 
 				current_option = -1;
-				//accept->get_cancel()->hide();
+				// accept->get_cancel()->hide();
 				accept->get_ok()->set_text(TTR("I see.."));
 				accept->set_text(TTR("This operation can't be done on the tree root."));
 				accept->popup_centered_minsize();
@@ -530,8 +535,8 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 				editor_data->get_undo_redo().add_do_method(sed, "live_debug_duplicate_node", edited_scene->get_path_to(node), attempt);
 				editor_data->get_undo_redo().add_undo_method(sed, "live_debug_remove_node", NodePath(String(edited_scene->get_path_to(parent)) + "/" + attempt));
 
-				//parent->add_child(dup);
-				//reselect.push_back(dup);
+				// parent->add_child(dup);
+				// reselect.push_back(dup);
 			}
 
 			editor_data->get_undo_redo().commit_action();
@@ -548,7 +553,7 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 			if (editor_selection->is_selected(edited_scene)) {
 
 				current_option = -1;
-				//confirmation->get_cancel()->hide();
+				// confirmation->get_cancel()->hide();
 				accept->get_ok()->set_text(TTR("I see.."));
 				accept->set_text(TTR("This operation can't be done on the tree root."));
 				accept->popup_centered_minsize();
@@ -677,6 +682,14 @@ void SceneTreeDock::_tool_selected(int p_tool, bool p_confirm_override) {
 				}
 			}
 		} break;
+		case TOOL_COPY: {
+
+			_copy_nodes();
+		} break;
+		case TOOL_PASTE: {
+
+			_paste_nodes();
+		} break;
 	}
 }
 
@@ -741,14 +754,14 @@ Node *SceneTreeDock::_duplicate(Node *p_node, Map<Node *, Node *> &duplimap) {
 
 	Node *node = NULL;
 
-	if (p_node->get_filename() != "") { //an instance
+	if (p_node->get_filename() != "") { // an instance
 
 		Ref<PackedScene> sd = ResourceLoader::load(p_node->get_filename());
 		ERR_FAIL_COND_V(!sd.is_valid(), NULL);
 		node = sd->instance(true);
 		ERR_FAIL_COND_V(!node, NULL);
 		node->set_scene_instance_load_placeholder(p_node->get_scene_instance_load_placeholder());
-		//node->generate_instance_state();
+		// node->generate_instance_state();
 	} else {
 		Object *obj = ObjectTypeDB::instance(p_node->get_type());
 		ERR_FAIL_COND_V(!obj, NULL);
@@ -785,7 +798,7 @@ Node *SceneTreeDock::_duplicate(Node *p_node, Map<Node *, Node *> &duplimap) {
 
 		Node *child = p_node->get_child(i);
 		if (p_node->get_owner() != child->get_owner())
-			continue; //don't bother with not in-scene nodes.
+			continue; // don't bother with not in-scene nodes.
 
 		Node *dup = _duplicate(child, duplimap);
 		if (!dup) {
@@ -797,6 +810,366 @@ Node *SceneTreeDock::_duplicate(Node *p_node, Map<Node *, Node *> &duplimap) {
 	}
 
 	return node;
+}
+
+// Copy / paste of node branches, also between scenes.
+// The copied branch is duplicated right away into a clipboard that lives outside of any scene,
+// so the source scene can be modified or closed before pasting.
+
+Node *SceneTreeDock::_duplicate_branch(Node *p_node, Node *p_scene_owner, bool p_keep_instance, Map<Node *, Node *> &r_duplimap) {
+
+	Node *node = NULL;
+
+	if (p_keep_instance && p_node->get_filename() != "") {
+		// Instanced sub-scene: instance it again, its internal nodes come from its own file
+		Ref<PackedScene> sd = ResourceLoader::load(p_node->get_filename());
+		ERR_FAIL_COND_V(!sd.is_valid(), NULL);
+		node = sd->instance(true);
+		ERR_FAIL_COND_V(!node, NULL);
+		node->set_scene_instance_load_placeholder(p_node->get_scene_instance_load_placeholder());
+	} else {
+		Object *obj = ObjectTypeDB::instance(p_node->get_type());
+		ERR_FAIL_COND_V(!obj, NULL);
+		node = obj->cast_to<Node>();
+		if (!node)
+			memdelete(obj);
+		ERR_FAIL_COND_V(!node, NULL);
+	}
+
+	List<PropertyInfo> plist;
+	p_node->get_property_list(&plist);
+
+	for (List<PropertyInfo>::Element *E = plist.front(); E; E = E->next()) {
+
+		if (!(E->get().usage & PROPERTY_USAGE_STORAGE))
+			continue;
+		String name = E->get().name;
+		node->set(name, p_node->get(name));
+	}
+
+	List<Node::GroupInfo> group_info;
+	p_node->get_groups(&group_info);
+	for (List<Node::GroupInfo>::Element *E = group_info.front(); E; E = E->next()) {
+
+		if (E->get().persistent)
+			node->add_to_group(E->get().name, true);
+	}
+
+	node->set_name(p_node->get_name());
+	r_duplimap[p_node] = node;
+
+	for (int i = 0; i < p_node->get_child_count(); i++) {
+
+		Node *child = p_node->get_child(i);
+
+		// Only the nodes of the scene itself: the internal nodes of an instance are rebuilt by the instance
+		if (child->get_owner() != p_scene_owner)
+			continue;
+
+		Node *dup = _duplicate_branch(child, p_scene_owner, true, r_duplimap);
+		if (!dup) {
+			memdelete(node);
+			return NULL;
+		}
+
+		node->add_child(dup);
+	}
+
+	return node;
+}
+
+void SceneTreeDock::_duplicate_branch_connections(const Map<Node *, Node *> &p_duplimap) {
+
+	// Keep the signal connections made in the editor between nodes of the copied branch
+	for (const Map<Node *, Node *>::Element *E = p_duplimap.front(); E; E = E->next()) {
+
+		List<Object::Connection> connections;
+		E->key()->get_all_signal_connections(&connections);
+
+		for (List<Object::Connection>::Element *F = connections.front(); F; F = F->next()) {
+
+			const Object::Connection &connection = F->get();
+
+			if (!(connection.flags & CONNECT_PERSIST))
+				continue;
+
+			Node *target = connection.target ? connection.target->cast_to<Node>() : NULL;
+			if (!target || !p_duplimap.has(target))
+				continue;
+
+			Node *dup_target = p_duplimap[target];
+			if (!E->get()->is_connected(connection.signal, dup_target, connection.method)) {
+				E->get()->connect(connection.signal, dup_target, connection.method, connection.binds, connection.flags);
+			}
+		}
+	}
+}
+
+void SceneTreeDock::_clear_node_clipboard() {
+
+	for (List<Node *>::Element *E = node_clipboard.front(); E; E = E->next()) {
+		memdelete(E->get());
+	}
+
+	node_clipboard.clear();
+	node_clipboard_source_path = String();
+	node_clipboard_source_scene = 0;
+}
+
+void SceneTreeDock::_copy_nodes() {
+
+	if (!edited_scene)
+		return;
+
+	List<Node *> selection = editor_selection->get_selected_node_list();
+	if (selection.empty())
+		return;
+
+	for (List<Node *>::Element *E = selection.front(); E; E = E->next()) {
+
+		if (E->get() != edited_scene && E->get()->get_owner() != edited_scene) {
+
+			accept->get_ok()->set_text(TTR("Makes Sense!"));
+			accept->set_text(TTR("Can't operate on nodes from a foreign scene!"));
+			accept->popup_centered_minsize();
+			return;
+		}
+	}
+
+	// Keep the scene order, and only the top-most selected nodes (their children are copied with them)
+	selection.sort_custom<Node::Comparator>();
+
+	Set<Node *> selected;
+	for (List<Node *>::Element *E = selection.front(); E; E = E->next()) {
+		selected.insert(E->get());
+	}
+
+	List<Node *> copied;
+
+	for (List<Node *>::Element *E = selection.front(); E; E = E->next()) {
+
+		Node *node = E->get();
+		Map<Node *, Node *> duplimap;
+
+		bool parent_selected = false;
+		for (Node *parent = node->get_parent(); parent && parent != edited_scene->get_parent(); parent = parent->get_parent()) {
+			if (selected.has(parent)) {
+				parent_selected = true;
+				break;
+			}
+		}
+
+		if (parent_selected)
+			continue;
+
+		// The scene root is copied as plain nodes, not as an instance of the scene file
+		Node *dup = _duplicate_branch(node, edited_scene, node != edited_scene, duplimap);
+		ERR_CONTINUE(!dup);
+
+		_duplicate_branch_connections(duplimap);
+
+		copied.push_back(dup);
+	}
+
+	if (copied.empty())
+		return;
+
+	_clear_node_clipboard();
+
+	node_clipboard = copied;
+	node_clipboard_source_path = edited_scene->get_filename();
+	node_clipboard_source_scene = edited_scene->get_instance_ID();
+}
+
+bool SceneTreeDock::_clipboard_has_instance_of(const String &p_path) const {
+
+	if (p_path == "")
+		return false;
+
+	for (const List<Node *>::Element *E = node_clipboard.front(); E; E = E->next()) {
+
+		List<Node *> stack;
+		stack.push_back(E->get());
+
+		while (stack.size()) {
+
+			Node *node = stack.front()->get();
+			stack.pop_front();
+
+			if (node->get_filename() == p_path)
+				return true;
+
+			for (int i = 0; i < node->get_child_count(); i++) {
+				stack.push_back(node->get_child(i));
+			}
+		}
+	}
+
+	return false;
+}
+
+bool SceneTreeDock::_is_clipboard_local_resource(const RES &p_resource) const {
+
+	String path = p_resource->get_path();
+
+	// Not saved yet, or built-in resource of the scene the nodes were copied from
+	if (path == "")
+		return true;
+
+	return node_clipboard_source_path != "" && path.begins_with(node_clipboard_source_path + "::");
+}
+
+RES SceneTreeDock::_get_local_resource_copy(const RES &p_resource, Map<RES, RES> &r_remap) {
+
+	if (r_remap.has(p_resource))
+		return r_remap[p_resource];
+
+	RES source = p_resource;
+	RES copy = source->duplicate(false);
+	if (copy.is_null())
+		return p_resource;
+
+	r_remap[p_resource] = copy;
+	_make_resources_local(copy.ptr(), r_remap);
+
+	return copy;
+}
+
+void SceneTreeDock::_make_resources_local(Object *p_object, Map<RES, RES> &r_remap) {
+
+	List<PropertyInfo> plist;
+	p_object->get_property_list(&plist);
+
+	for (List<PropertyInfo>::Element *E = plist.front(); E; E = E->next()) {
+
+		if (!(E->get().usage & PROPERTY_USAGE_STORAGE))
+			continue;
+
+		Variant value = p_object->get(E->get().name);
+		if (value.get_type() != Variant::OBJECT)
+			continue;
+
+		RES resource = value;
+		if (resource.is_null())
+			continue;
+
+		// Built-in scripts stay shared: a duplicated script would need to be reloaded
+		if (resource->cast_to<Script>())
+			continue;
+
+		if (!_is_clipboard_local_resource(resource))
+			continue;
+
+		p_object->set(E->get().name, _get_local_resource_copy(resource, r_remap));
+	}
+}
+
+void SceneTreeDock::_paste_nodes() {
+
+	if (node_clipboard.empty())
+		return;
+
+	UndoRedo &undo_redo = editor_data->get_undo_redo();
+
+	// Built-in resources of the source scene must not be shared with another scene
+	bool same_scene = edited_scene && edited_scene->get_instance_ID() == node_clipboard_source_scene;
+	Map<RES, RES> resource_remap;
+
+	if (!edited_scene) {
+		// Empty scene: the pasted branch becomes the scene root
+		Node *clip = node_clipboard.front()->get();
+
+		if (node_clipboard.size() != 1 || clip->get_filename() != "") {
+
+			accept->get_ok()->set_text(TTR("I see.."));
+			accept->set_text(TTR("Only one node, which is not an instanced scene, can be pasted as the scene root."));
+			accept->popup_centered_minsize();
+			return;
+		}
+
+		Map<Node *, Node *> duplimap;
+		Node *dup = _duplicate_branch(clip, NULL, false, duplimap);
+		ERR_FAIL_COND(!dup);
+
+		_duplicate_branch_connections(duplimap);
+
+		for (Map<Node *, Node *>::Element *E = duplimap.front(); E; E = E->next()) {
+			_make_resources_local(E->get(), resource_remap);
+		}
+
+		undo_redo.create_action(TTR("Paste Node(s)"));
+		undo_redo.add_do_method(editor, "set_edited_scene", dup);
+
+		for (Map<Node *, Node *>::Element *E = duplimap.front(); E; E = E->next()) {
+			if (E->get() != dup)
+				undo_redo.add_do_method(E->get(), "set_owner", dup);
+		}
+
+		undo_redo.add_do_reference(dup);
+		undo_redo.add_undo_method(editor, "set_edited_scene", (Object *)NULL);
+		undo_redo.commit_action();
+
+		editor->push_item(dup);
+		return;
+	}
+
+	Node *paste_parent = scene_tree->get_selected();
+	if (!paste_parent)
+		paste_parent = edited_scene;
+
+	if (paste_parent != edited_scene && paste_parent->get_owner() != edited_scene) {
+
+		accept->get_ok()->set_text(TTR("Makes Sense!"));
+		accept->set_text(TTR("Can't operate on nodes from a foreign scene!"));
+		accept->popup_centered_minsize();
+		return;
+	}
+
+	if (_clipboard_has_instance_of(edited_scene->get_filename())) {
+
+		accept->get_ok()->set_text(TTR("Ok"));
+		accept->set_text(TTR("Cannot paste: the copied nodes contain an instance of the current scene."));
+		accept->popup_centered_minsize();
+		return;
+	}
+
+	undo_redo.create_action(TTR("Paste Node(s)"));
+	undo_redo.add_do_method(editor_selection, "clear");
+
+	Node *last_pasted = NULL;
+
+	for (List<Node *>::Element *E = node_clipboard.front(); E; E = E->next()) {
+
+		Map<Node *, Node *> duplimap;
+		Node *dup = _duplicate_branch(E->get(), NULL, true, duplimap);
+		ERR_CONTINUE(!dup);
+
+		_duplicate_branch_connections(duplimap);
+
+		if (!same_scene) {
+			for (Map<Node *, Node *>::Element *F = duplimap.front(); F; F = F->next()) {
+				_make_resources_local(F->get(), resource_remap);
+			}
+		}
+
+		// The name is kept, a number is added only when it collides with a sibling
+		undo_redo.add_do_method(paste_parent, "add_child", dup, true);
+
+		for (Map<Node *, Node *>::Element *F = duplimap.front(); F; F = F->next()) {
+			undo_redo.add_do_method(F->get(), "set_owner", edited_scene);
+		}
+
+		undo_redo.add_do_method(editor_selection, "add_node", dup);
+		undo_redo.add_undo_method(paste_parent, "remove_child", dup);
+		undo_redo.add_do_reference(dup);
+
+		last_pasted = dup;
+	}
+
+	undo_redo.commit_action();
+
+	if (node_clipboard.size() == 1 && last_pasted)
+		editor->push_item(last_pasted);
 }
 
 void SceneTreeDock::_set_owners(Node *p_owner, const Array &p_nodes) {
@@ -903,7 +1276,7 @@ void SceneTreeDock::perform_node_renames(Node *p_base, List<Pair<NodePath, NodeP
 			}
 
 			if (new_root_path != NodePath()) {
-				//will not be erased
+				// will not be erased
 
 				for (List<StringName>::Element *E = anims.front(); E; E = E->next()) {
 
@@ -931,22 +1304,22 @@ void SceneTreeDock::perform_node_renames(Node *p_base, List<Pair<NodePath, NodeP
 						NodePath old_np = n->get_path();
 
 						if (!ran.has(i))
-							continue; //channel was removed
+							continue; // channel was removed
 
 						for (List<Pair<NodePath, NodePath> >::Element *E = p_renames->front(); E; E = E->next()) {
 
 							if (E->get().first == old_np) {
 
 								if (E->get().second == NodePath()) {
-									//will be erased
+									// will be erased
 
 									int idx = 0;
 									Set<int>::Element *EI = ran.front();
-									ERR_FAIL_COND(!EI); //bug
+									ERR_FAIL_COND(!EI); // bug
 									while (EI->get() != i) {
 										idx++;
 										EI = EI->next();
-										ERR_FAIL_COND(!EI); //another bug
+										ERR_FAIL_COND(!EI); // another bug
 									}
 
 									editor_data->get_undo_redo().add_do_method(anim.ptr(), "remove_track", idx);
@@ -958,15 +1331,15 @@ void SceneTreeDock::perform_node_renames(Node *p_base, List<Pair<NodePath, NodeP
 										editor_data->get_undo_redo().add_undo_method(anim.ptr(), "track_insert_key", idx, anim->track_get_key_time(i, j), anim->track_get_key_value(i, j), anim->track_get_key_transition(i, j));
 									}
 
-									ran.erase(i); //byebye channel
+									ran.erase(i); // byebye channel
 
 								} else {
-									//will be renamed
+									// will be renamed
 									NodePath rel_path = new_root_path.rel_path_to(E->get().second);
 
 									NodePath new_path = NodePath(rel_path.get_names(), track_np.get_subnames(), false, track_np.get_property());
 									if (new_path == track_np)
-										continue; //bleh
+										continue; // bleh
 									editor_data->get_undo_redo().add_do_method(anim.ptr(), "track_set_path", i, new_path);
 									editor_data->get_undo_redo().add_undo_method(anim.ptr(), "track_set_path", i, track_np);
 								}
@@ -1041,12 +1414,12 @@ void SceneTreeDock::_node_reparent(NodePath p_path, bool p_keep_global_xform) {
 	Node *new_parent = scene_root->get_node(p_path);
 	ERR_FAIL_COND(!new_parent);
 
-	//ok all valid
+	// ok all valid
 
 	List<Node *> selection = editor_selection->get_selected_node_list();
 
 	if (selection.empty())
-		return; //nothing to reparent
+		return; // nothing to reparent
 
 	Vector<Node *> nodes;
 
@@ -1073,14 +1446,14 @@ void SceneTreeDock::_do_reparent(Node *p_new_parent, int p_position_in_parent, V
 		validate = validate->get_parent();
 	}
 
-	//ok all valid
+	// ok all valid
 
 	List<Node *> selection = editor_selection->get_selected_node_list();
 
 	if (p_nodes.size() == 0)
-		return; //nothing to reparent
+		return; // nothing to reparent
 
-	//sort by tree order, so re-adding is easy
+	// sort by tree order, so re-adding is easy
 	p_nodes.sort_custom<Node::Comparator>();
 
 	editor_data->get_undo_redo().create_action(TTR("Reparent Node"));
@@ -1092,7 +1465,7 @@ void SceneTreeDock::_do_reparent(Node *p_new_parent, int p_position_in_parent, V
 
 	for (int ni = 0; ni < p_nodes.size(); ni++) {
 
-		//no undo for now, sorry
+		// no undo for now, sorry
 		Node *node = p_nodes[ni];
 
 		fill_path_renames(node, new_parent, &path_renames);
@@ -1107,7 +1480,7 @@ void SceneTreeDock::_do_reparent(Node *p_new_parent, int p_position_in_parent, V
 		}
 
 		if (new_parent == node->get_parent() && node->get_index() < p_position_in_parent + ni) {
-			//if child will generate a gap when moved, adjust
+			// if child will generate a gap when moved, adjust
 			inc--;
 		}
 
@@ -1142,7 +1515,7 @@ void SceneTreeDock::_do_reparent(Node *p_new_parent, int p_position_in_parent, V
 		inc++;
 	}
 
-	//add and move in a second step.. (so old order is preserved)
+	// add and move in a second step.. (so old order is preserved)
 
 	for (int ni = 0; ni < p_nodes.size(); ni++) {
 
@@ -1177,7 +1550,7 @@ void SceneTreeDock::_do_reparent(Node *p_new_parent, int p_position_in_parent, V
 	perform_node_renames(NULL, &path_renames);
 
 	editor_data->get_undo_redo().commit_action();
-	//node->set_owner(owner);
+	// node->set_owner(owner);
 }
 
 void SceneTreeDock::_script_created(Ref<Script> p_script) {
@@ -1218,10 +1591,10 @@ void SceneTreeDock::_delete_confirm() {
 
 	} else {
 
-		remove_list.sort_custom<Node::Comparator>(); //sort nodes to keep positions
+		remove_list.sort_custom<Node::Comparator>(); // sort nodes to keep positions
 		List<Pair<NodePath, NodePath> > path_renames;
 
-		//delete from animation
+		// delete from animation
 		for (List<Node *>::Element *E = remove_list.front(); E; E = E->next()) {
 			Node *n = E->get();
 			if (!n->is_inside_tree() || !n->get_parent())
@@ -1231,7 +1604,7 @@ void SceneTreeDock::_delete_confirm() {
 		}
 
 		perform_node_renames(NULL, &path_renames);
-		//delete for read
+		// delete for read
 		for (List<Node *>::Element *E = remove_list.front(); E; E = E->next()) {
 			Node *n = E->get();
 			if (!n->is_inside_tree() || !n->get_parent())
@@ -1251,7 +1624,7 @@ void SceneTreeDock::_delete_confirm() {
 			if (AnimationPlayerEditor::singleton->get_key_editor()->get_root() == n)
 				editor_data->get_undo_redo().add_undo_method(AnimationPlayerEditor::singleton->get_key_editor(), "set_root", n);
 			editor_data->get_undo_redo().add_undo_method(this, "_set_owners", edited_scene, owners);
-			//editor_data->get_undo_redo().add_undo_method(n,"set_owner",n->get_owner());
+			// editor_data->get_undo_redo().add_undo_method(n,"set_owner",n->get_owner());
 			editor_data->get_undo_redo().add_undo_reference(n);
 
 			ScriptEditorDebugger *sed = ScriptEditor::get_singleton()->get_debugger();
@@ -1266,7 +1639,7 @@ void SceneTreeDock::_selection_changed() {
 
 	int selection_size = EditorNode::get_singleton()->get_editor_selection()->get_selection().size();
 	if (selection_size > 1) {
-		//automatically turn on multi-edit
+		// automatically turn on multi-edit
 		_tool_selected(TOOL_MULTI_EDIT);
 	}
 
@@ -1283,7 +1656,7 @@ void SceneTreeDock::_selection_changed() {
 		button_clear_script->hide();
 	}
 
-	//tool_buttons[TOOL_MULTI_EDIT]->set_disabled(EditorNode::get_singleton()->get_editor_selection()->get_selection().size()<2);
+	// tool_buttons[TOOL_MULTI_EDIT]->set_disabled(EditorNode::get_singleton()->get_editor_selection()->get_selection().size()<2);
 }
 
 void SceneTreeDock::_create() {
@@ -1337,7 +1710,7 @@ void SceneTreeDock::_create() {
 		editor->push_item(c);
 
 		if (c->cast_to<Control>()) {
-			//make editor more comfortable, so some controls don't appear super shrunk
+			// make editor more comfortable, so some controls don't appear super shrunk
 			Control *ct = c->cast_to<Control>();
 
 			Size2 ms = ct->get_minimum_size();
@@ -1372,7 +1745,7 @@ void SceneTreeDock::_create() {
 
 			editor->push_item(NULL);
 
-			//reconnect signals
+			// reconnect signals
 			List<MethodInfo> sl;
 
 			n->get_signal_list(&sl);
@@ -1406,7 +1779,7 @@ void SceneTreeDock::_create() {
 				newnode->set_editable_instances(n->get_editable_instances());
 			}
 
-			//small hack to make collisionshapes and other kind of nodes to work
+			// small hack to make collisionshapes and other kind of nodes to work
 			for (int i = 0; i < newnode->get_child_count(); i++) {
 				Node *c = newnode->get_child(i);
 				c->call("set_transform", c->call("get_transform"));
@@ -1450,7 +1823,7 @@ void SceneTreeDock::_import_subscene() {
 	}
 
 	import_subscene_dialog->move(parent, edited_scene);
-	editor_data->get_undo_redo().clear_history(); //no undo for now..
+	editor_data->get_undo_redo().clear_history(); // no undo for now..
 
 	/*
 	editor_data->get_undo_redo().create_action("Import Subscene");
@@ -1495,7 +1868,7 @@ void SceneTreeDock::_new_scene_from(String p_file) {
 		int flg = 0;
 		if (EditorSettings::get_singleton()->get("on_save/compress_binary_resources"))
 			flg |= ResourceSaver::FLAG_COMPRESS;
-		//if (EditorSettings::get_singleton()->get("on_save/save_paths_as_relative"))
+		// if (EditorSettings::get_singleton()->get("on_save/save_paths_as_relative"))
 		//	flg|=ResourceSaver::FLAG_RELATIVE_PATHS;
 
 		err = ResourceSaver::save(p_file, sdata, flg);
@@ -1573,7 +1946,7 @@ void SceneTreeDock::_normalize_drop(Node *&to_node, int &to_pos, int p_type) {
 	to_pos = -1;
 
 	if (p_type == -1) {
-		//drop at above selected node
+		// drop at above selected node
 		if (to_node == EditorNode::get_singleton()->get_edited_scene()) {
 			to_node = NULL;
 			ERR_EXPLAIN("Cannot perform drop above the root node!");
@@ -1584,10 +1957,10 @@ void SceneTreeDock::_normalize_drop(Node *&to_node, int &to_pos, int p_type) {
 		to_node = to_node->get_parent();
 
 	} else if (p_type == 1) {
-		//drop at below selected node
+		// drop at below selected node
 		if (to_node == EditorNode::get_singleton()->get_edited_scene()) {
-			//if at lower sibling of root node
-			to_pos = 0; //just insert at begining of root node
+			// if at lower sibling of root node
+			to_pos = 0; // just insert at begining of root node
 			return;
 		}
 
@@ -1683,6 +2056,10 @@ void SceneTreeDock::_tree_rmb(const Vector2 &p_menu_pos) {
 		menu->clear();
 		menu->add_icon_shortcut(get_icon("Add", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/add_child_node"), TOOL_NEW);
 		menu->add_icon_shortcut(get_icon("Instance", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/instance_scene"), TOOL_INSTANCE);
+		if (!node_clipboard.empty()) {
+			menu->add_separator();
+			menu->add_shortcut(ED_GET_SHORTCUT("scene_tree/paste_node"), TOOL_PASTE);
+		}
 
 		menu->set_size(Size2(1, 1));
 		menu->set_pos(p_menu_pos);
@@ -1701,9 +2078,9 @@ void SceneTreeDock::_tree_rmb(const Vector2 &p_menu_pos) {
 		menu->add_icon_shortcut(get_icon("Add", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/add_child_node"), TOOL_NEW);
 		menu->add_icon_shortcut(get_icon("Instance", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/instance_scene"), TOOL_INSTANCE);
 		menu->add_separator();
-		//menu->add_separator(); moved to their own dock
-		//menu->add_icon_item(get_icon("Groups","EditorIcons"),TTR("Edit Groups"),TOOL_GROUP);
-		//menu->add_icon_item(get_icon("Connect","EditorIcons"),TTR("Edit Connections"),TOOL_CONNECT);
+		// menu->add_separator(); moved to their own dock
+		// menu->add_icon_item(get_icon("Groups","EditorIcons"),TTR("Edit Groups"),TOOL_GROUP);
+		// menu->add_icon_item(get_icon("Connect","EditorIcons"),TTR("Edit Connections"),TOOL_CONNECT);
 		menu->add_icon_shortcut(get_icon("ScriptCreate", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/attach_script"), TOOL_ATTACH_SCRIPT);
 		menu->add_icon_shortcut(get_icon("Remove", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/clear_script"), TOOL_CLEAR_SCRIPT);
 		menu->add_separator();
@@ -1714,6 +2091,11 @@ void SceneTreeDock::_tree_rmb(const Vector2 &p_menu_pos) {
 	menu->add_icon_shortcut(get_icon("Down", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/move_down"), TOOL_MOVE_DOWN);
 	menu->add_icon_shortcut(get_icon("Duplicate", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/duplicate"), TOOL_DUPLICATE);
 	menu->add_icon_shortcut(get_icon("Reparent", "EditorIcons"), ED_GET_SHORTCUT("scene_tree/reparent"), TOOL_REPARENT);
+	menu->add_separator();
+	menu->add_shortcut(ED_GET_SHORTCUT("scene_tree/copy_node"), TOOL_COPY);
+	if (!node_clipboard.empty()) {
+		menu->add_shortcut(ED_GET_SHORTCUT("scene_tree/paste_node"), TOOL_PASTE);
+	}
 
 	if (selection.size() == 1) {
 		menu->add_separator();
@@ -1755,7 +2137,7 @@ void SceneTreeDock::_bind_methods() {
 
 	ObjectTypeDB::bind_method(_MD("_tool_selected"), &SceneTreeDock::_tool_selected, DEFVAL(false));
 	ObjectTypeDB::bind_method(_MD("_create"), &SceneTreeDock::_create);
-	//ObjectTypeDB::bind_method(_MD("_script_created"),&SceneTreeDock::_script_created);
+	// ObjectTypeDB::bind_method(_MD("_script_created"),&SceneTreeDock::_script_created);
 	ObjectTypeDB::bind_method(_MD("_node_reparent"), &SceneTreeDock::_node_reparent);
 	ObjectTypeDB::bind_method(_MD("_set_owners"), &SceneTreeDock::_set_owners);
 	ObjectTypeDB::bind_method(_MD("_node_selected"), &SceneTreeDock::_node_selected);
@@ -1782,6 +2164,7 @@ SceneTreeDock::SceneTreeDock(EditorNode *p_editor, Node *p_scene_root, EditorSel
 
 	editor = p_editor;
 	edited_scene = NULL;
+	node_clipboard_source_scene = 0;
 	editor_data = &p_editor_data;
 	editor_selection = p_editor_selection;
 	scene_root = p_scene_root;
@@ -1802,7 +2185,9 @@ SceneTreeDock::SceneTreeDock(EditorNode *p_editor, Node *p_scene_root, EditorSel
 	ED_SHORTCUT("scene_tree/reparent", TTR("Reparent"));
 	ED_SHORTCUT("scene_tree/merge_from_scene", TTR("Merge From Scene"));
 	ED_SHORTCUT("scene_tree/save_branch_as_scene", TTR("Save Branch as Scene"));
-	ED_SHORTCUT("scene_tree/copy_node_path", TTR("Copy Node Path"), KEY_MASK_CMD | KEY_C);
+	ED_SHORTCUT("scene_tree/copy_node_path", TTR("Copy Node Path"), KEY_MASK_CMD | KEY_MASK_SHIFT | KEY_C);
+	ED_SHORTCUT("scene_tree/copy_node", TTR("Copy"), KEY_MASK_CMD | KEY_C);
+	ED_SHORTCUT("scene_tree/paste_node", TTR("Paste"), KEY_MASK_CMD | KEY_V);
 	ED_SHORTCUT("scene_tree/delete_no_confirm", TTR("Delete (No Confirm)"), KEY_MASK_SHIFT | KEY_DELETE);
 	ED_SHORTCUT("scene_tree/delete", TTR("Delete"), KEY_DELETE);
 
@@ -1865,13 +2250,13 @@ SceneTreeDock::SceneTreeDock(EditorNode *p_editor, Node *p_scene_root, EditorSel
 	add_child(create_dialog);
 	create_dialog->connect("create", this, "_create");
 
-	//groups_editor = memnew( GroupsEditor );
-	//add_child(groups_editor);
-	//groups_editor->set_undo_redo(&editor_data->get_undo_redo());
+	// groups_editor = memnew( GroupsEditor );
+	// add_child(groups_editor);
+	// groups_editor->set_undo_redo(&editor_data->get_undo_redo());
 
-	//connect_dialog = memnew( ConnectionsDialog(p_editor) );
-	//add_child(connect_dialog);
-	//connect_dialog->set_undoredo(&editor_data->get_undo_redo());
+	// connect_dialog = memnew( ConnectionsDialog(p_editor) );
+	// add_child(connect_dialog);
+	// connect_dialog->set_undoredo(&editor_data->get_undo_redo());
 
 	script_create_dialog = memnew(ScriptCreateDialog);
 	add_child(script_create_dialog);
@@ -1908,4 +2293,9 @@ SceneTreeDock::SceneTreeDock(EditorNode *p_editor, Node *p_scene_root, EditorSel
 	first_enter = true;
 
 	vbc->add_constant_override("separation", 4);
+}
+
+SceneTreeDock::~SceneTreeDock() {
+
+	_clear_node_clipboard();
 }

@@ -54,7 +54,7 @@ bool CanvasItemMaterial::_set(const StringName &p_name, const Variant &p_value) 
 			StringName pr = shader->remap_param(p_name);
 			if (!pr) {
 				String n = p_name;
-				if (n.find("param/") == 0) { //backwards compatibility
+				if (n.find("param/") == 0) { // backwards compatibility
 					pr = n.substr(6, n.length());
 				}
 			}
@@ -115,7 +115,7 @@ void CanvasItemMaterial::set_shader(const Ref<Shader> &p_shader) {
 		rid = shader->get_rid();
 
 	VS::get_singleton()->canvas_item_material_set_shader(material, rid);
-	_change_notify(); //properties for shader exposed
+	_change_notify(); // properties for shader exposed
 	emit_changed();
 }
 
@@ -221,7 +221,7 @@ void CanvasItem::_propagate_visibility_changed(bool p_visible) {
 	notification(NOTIFICATION_VISIBILITY_CHANGED);
 
 	if (p_visible)
-		update(); //todo optimize
+		update(); // todo optimize
 	else
 		emit_signal(SceneStringNames::get_singleton()->hide);
 	_block();
@@ -230,7 +230,7 @@ void CanvasItem::_propagate_visibility_changed(bool p_visible) {
 
 		CanvasItem *c = get_child(i)->cast_to<CanvasItem>();
 
-		if (c && !c->hidden) //should the toplevels stop propagation? i think so but..
+		if (c && !c->hidden) // should the toplevels stop propagation? i think so but..
 			c->_propagate_visibility_changed(p_visible);
 	}
 
@@ -285,7 +285,7 @@ void CanvasItem::edit_set_state(const Variant &p_state) {
 
 void CanvasItem::edit_set_rect(const Rect2 &p_edit_rect) {
 
-	//used by editors, implement at will
+	// used by editors, implement at will
 }
 
 void CanvasItem::edit_rotate(float p_rot) {
@@ -293,7 +293,7 @@ void CanvasItem::edit_rotate(float p_rot) {
 
 Size2 CanvasItem::edit_get_minimum_size() const {
 
-	return Size2(-1, -1); //no limit
+	return Size2(-1, -1); // no limit
 }
 
 void CanvasItem::_update_callback() {
@@ -304,8 +304,8 @@ void CanvasItem::_update_callback() {
 	}
 
 	VisualServer::get_singleton()->canvas_item_clear(get_canvas_item());
-	//todo updating = true - only allow drawing here
-	if (is_visible()) { //todo optimize this!!
+	// todo updating = true - only allow drawing here
+	if (is_visible()) { // todo optimize this!!
 		if (first_draw) {
 			notification(NOTIFICATION_VISIBILITY_CHANGED);
 			first_draw = false;
@@ -319,7 +319,7 @@ void CanvasItem::_update_callback() {
 		}
 		drawing = false;
 	}
-	//todo updating = false
+	// todo updating = false
 	pending_update = false; // don't change to false until finished drawing (avoid recursive update)
 }
 
@@ -443,7 +443,7 @@ void CanvasItem::_enter_canvas() {
 
 void CanvasItem::_exit_canvas() {
 
-	notification(NOTIFICATION_EXIT_CANVAS, true); //reverse the notification
+	notification(NOTIFICATION_EXIT_CANVAS, true); // reverse the notification
 	VisualServer::get_singleton()->canvas_item_set_parent(canvas_item, RID());
 	canvas_layer = NULL;
 	group = "";
@@ -467,6 +467,10 @@ void CanvasItem::_notification(int p_what) {
 			}
 		} break;
 		case NOTIFICATION_MOVED_IN_PARENT: {
+
+			// move_child() on a node outside the tree: nothing to sort yet
+			if (!is_inside_tree())
+				break;
 
 			if (group != "") {
 				get_tree()->call_group(SceneTree::GROUP_CALL_UNIQUE, group, "_raise_self");
@@ -763,7 +767,7 @@ float CanvasItem::draw_char(const Ref<Font> &p_font, const Point2 &p_pos, const 
 void CanvasItem::_notify_transform(CanvasItem *p_node) {
 
 	if (p_node->xform_change.in_list() && p_node->global_invalid)
-		return; //nothing to do
+		return; // nothing to do
 
 	p_node->global_invalid = true;
 
@@ -859,7 +863,7 @@ void CanvasItem::set_material(const Ref<CanvasItemMaterial> &p_material) {
 	if (material.is_valid())
 		rid = material->get_rid();
 	VS::get_singleton()->canvas_item_set_material(canvas_item, rid);
-	_change_notify(); //properties for material exposed
+	_change_notify(); // properties for material exposed
 }
 
 void CanvasItem::set_use_parent_material(bool p_use_parent_material) {
@@ -923,7 +927,7 @@ void CanvasItem::_bind_methods() {
 
 	ObjectTypeDB::bind_method(_MD("get_item_rect"), &CanvasItem::get_item_rect);
 	ObjectTypeDB::bind_method(_MD("get_item_and_children_rect"), &CanvasItem::get_item_and_children_rect);
-	//ObjectTypeDB::bind_method(_MD("get_transform"),&CanvasItem::get_transform);
+	// ObjectTypeDB::bind_method(_MD("get_transform"),&CanvasItem::get_transform);
 
 	ObjectTypeDB::bind_method(_MD("get_canvas_item"), &CanvasItem::get_canvas_item);
 
@@ -954,7 +958,7 @@ void CanvasItem::_bind_methods() {
 
 	ObjectTypeDB::bind_method(_MD("_set_on_top", "on_top"), &CanvasItem::_set_on_top);
 	ObjectTypeDB::bind_method(_MD("_is_on_top"), &CanvasItem::_is_on_top);
-	//ObjectTypeDB::bind_method(_MD("get_transform"),&CanvasItem::get_transform);
+	// ObjectTypeDB::bind_method(_MD("get_transform"),&CanvasItem::get_transform);
 
 	ObjectTypeDB::bind_method(_MD("draw_line", "from", "to", "color", "width"), &CanvasItem::draw_line, DEFVAL(1.0));
 	ObjectTypeDB::bind_method(_MD("draw_rect", "rect", "color"), &CanvasItem::draw_rect);
@@ -981,7 +985,7 @@ void CanvasItem::_bind_methods() {
 	ObjectTypeDB::bind_method(_MD("get_global_mouse_pos"), &CanvasItem::get_global_mouse_pos);
 	ObjectTypeDB::bind_method(_MD("get_canvas"), &CanvasItem::get_canvas);
 	ObjectTypeDB::bind_method(_MD("get_world_2d"), &CanvasItem::get_world_2d);
-	//ObjectTypeDB::bind_method(_MD("get_viewport"),&CanvasItem::get_viewport);
+	// ObjectTypeDB::bind_method(_MD("get_viewport"),&CanvasItem::get_viewport);
 
 	ObjectTypeDB::bind_method(_MD("set_material", "material:CanvasItemMaterial"), &CanvasItem::set_material);
 	ObjectTypeDB::bind_method(_MD("get_material:CanvasItemMaterial"), &CanvasItem::get_material);
@@ -999,15 +1003,15 @@ void CanvasItem::_bind_methods() {
 	ADD_PROPERTYNO(PropertyInfo(Variant::REAL, "visibility/opacity", PROPERTY_HINT_RANGE, "0,1,0.01"), _SCS("set_opacity"), _SCS("get_opacity"));
 	ADD_PROPERTYNO(PropertyInfo(Variant::REAL, "visibility/self_opacity", PROPERTY_HINT_RANGE, "0,1,0.01"), _SCS("set_self_opacity"), _SCS("get_self_opacity"));
 	ADD_PROPERTYNZ(PropertyInfo(Variant::BOOL, "visibility/behind_parent"), _SCS("set_draw_behind_parent"), _SCS("is_draw_behind_parent_enabled"));
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "visibility/on_top", PROPERTY_HINT_NONE, "", 0), _SCS("_set_on_top"), _SCS("_is_on_top")); //compatibility
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "visibility/on_top", PROPERTY_HINT_NONE, "", 0), _SCS("_set_on_top"), _SCS("_is_on_top")); // compatibility
 
 	ADD_PROPERTYNZ(PropertyInfo(Variant::INT, "visibility/blend_mode", PROPERTY_HINT_ENUM, "Mix,Add,Sub,Mul,PMAlpha"), _SCS("set_blend_mode"), _SCS("get_blend_mode"));
 	ADD_PROPERTYNO(PropertyInfo(Variant::INT, "visibility/light_mask", PROPERTY_HINT_ALL_FLAGS), _SCS("set_light_mask"), _SCS("get_light_mask"));
 	ADD_PROPERTYNZ(PropertyInfo(Variant::OBJECT, "material/material", PROPERTY_HINT_RESOURCE_TYPE, "CanvasItemMaterial"), _SCS("set_material"), _SCS("get_material"));
 	ADD_PROPERTYNZ(PropertyInfo(Variant::BOOL, "material/use_parent"), _SCS("set_use_parent_material"), _SCS("get_use_parent_material"));
-	//exporting these two things doesn't really make much sense i think
-	//ADD_PROPERTY( PropertyInfo(Variant::BOOL,"transform/toplevel"), _SCS("set_as_toplevel"),_SCS("is_set_as_toplevel") );
-	//ADD_PROPERTY(PropertyInfo(Variant::BOOL,"transform/notify"),_SCS("set_transform_notify"),_SCS("is_transform_notify_enabled"));
+	// exporting these two things doesn't really make much sense i think
+	// ADD_PROPERTY( PropertyInfo(Variant::BOOL,"transform/toplevel"), _SCS("set_as_toplevel"),_SCS("is_set_as_toplevel") );
+	// ADD_PROPERTY(PropertyInfo(Variant::BOOL,"transform/notify"),_SCS("set_transform_notify"),_SCS("is_transform_notify_enabled"));
 
 	ADD_SIGNAL(MethodInfo("draw"));
 	ADD_SIGNAL(MethodInfo("visibility_changed"));

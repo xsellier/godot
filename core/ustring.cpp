@@ -354,21 +354,21 @@ bool String::operator<(const CharType *p_str) const {
 	while (true) {
 
 		if (*p_str == 0 && *this_str == 0)
-			return false; //this can't be equal, sadly
+			return false; // this can't be equal, sadly
 		else if (*this_str == 0)
-			return true; //if this is empty, and the other one is not, then we're less.. I think?
+			return true; // if this is empty, and the other one is not, then we're less.. I think?
 		else if (*p_str == 0)
-			return false; //otherwise the other one is smaller..
-		else if (*this_str < *p_str) //more than
+			return false; // otherwise the other one is smaller..
+		else if (*this_str < *p_str) // more than
 			return true;
-		else if (*this_str > *p_str) //less than
+		else if (*this_str > *p_str) // less than
 			return false;
 
 		this_str++;
 		p_str++;
 	}
 
-	return false; //should never reach here anyway
+	return false; // should never reach here anyway
 }
 
 bool String::operator<=(String p_str) const {
@@ -387,21 +387,21 @@ bool String::operator<(const char *p_str) const {
 	while (true) {
 
 		if (*p_str == 0 && *this_str == 0)
-			return false; //this can't be equal, sadly
+			return false; // this can't be equal, sadly
 		else if (*this_str == 0)
-			return true; //if this is empty, and the other one is not, then we're less.. I think?
+			return true; // if this is empty, and the other one is not, then we're less.. I think?
 		else if (*p_str == 0)
-			return false; //otherwise the other one is smaller..
-		else if (*this_str < *p_str) //more than
+			return false; // otherwise the other one is smaller..
+		else if (*this_str < *p_str) // more than
 			return true;
-		else if (*this_str > *p_str) //less than
+		else if (*this_str > *p_str) // less than
 			return false;
 
 		this_str++;
 		p_str++;
 	}
 
-	return false; //should never reach here anyway
+	return false; // should never reach here anyway
 }
 
 bool String::operator<(String p_str) const {
@@ -424,21 +424,21 @@ signed char String::nocasecmp_to(const String &p_str) const {
 	while (true) {
 
 		if (*that_str == 0 && *this_str == 0)
-			return 0; //we're equal
+			return 0; // we're equal
 		else if (*this_str == 0)
-			return -1; //if this is empty, and the other one is not, then we're less.. I think?
+			return -1; // if this is empty, and the other one is not, then we're less.. I think?
 		else if (*that_str == 0)
-			return 1; //otherwise the other one is smaller..
-		else if (_find_upper(*this_str) < _find_upper(*that_str)) //more than
+			return 1; // otherwise the other one is smaller..
+		else if (_find_upper(*this_str) < _find_upper(*that_str)) // more than
 			return -1;
-		else if (_find_upper(*this_str) > _find_upper(*that_str)) //less than
+		else if (_find_upper(*this_str) > _find_upper(*that_str)) // less than
 			return 1;
 
 		this_str++;
 		that_str++;
 	}
 
-	return 0; //should never reach anyway
+	return 0; // should never reach anyway
 }
 
 signed char String::casecmp_to(const String &p_str) const {
@@ -456,21 +456,21 @@ signed char String::casecmp_to(const String &p_str) const {
 	while (true) {
 
 		if (*that_str == 0 && *this_str == 0)
-			return 0; //we're equal
+			return 0; // we're equal
 		else if (*this_str == 0)
-			return -1; //if this is empty, and the other one is not, then we're less.. I think?
+			return -1; // if this is empty, and the other one is not, then we're less.. I think?
 		else if (*that_str == 0)
-			return 1; //otherwise the other one is smaller..
-		else if (*this_str < *that_str) //more than
+			return 1; // otherwise the other one is smaller..
+		else if (*this_str < *that_str) // more than
 			return -1;
-		else if (*this_str > *that_str) //less than
+		else if (*this_str > *that_str) // less than
 			return 1;
 
 		this_str++;
 		that_str++;
 	}
 
-	return 0; //should never reach anyway
+	return 0; // should never reach anyway
 }
 
 void String::erase(int p_pos, int p_chars) {
@@ -563,7 +563,7 @@ String String::get_slice(String p_splitter, int p_slice) const {
 
 		pos = find(p_splitter, pos);
 		if (pos == -1)
-			pos = length(); //reached end
+			pos = length(); // reached end
 
 		int from = prev_pos;
 		//	int to=pos;
@@ -573,14 +573,14 @@ String String::get_slice(String p_splitter, int p_slice) const {
 			return substr(from, pos - from);
 		}
 
-		if (pos == length()) //reached end and no find
+		if (pos == length()) // reached end and no find
 			break;
 		pos += p_splitter.length();
 		prev_pos = pos;
 		i++;
 	}
 
-	return ""; //no find!
+	return ""; // no find!
 }
 
 String String::get_slicec(CharType p_splitter, int p_slice) const {
@@ -611,7 +611,7 @@ String String::get_slicec(CharType p_splitter, int p_slice) const {
 		i++;
 	}
 
-	return String(); //no find!
+	return String(); // no find!
 }
 
 Vector<String> String::split_spaces() const {
@@ -823,39 +823,53 @@ const CharType *String::c_str() const {
 	return size() ? &operator[](0) : &zero;
 }
 
+// xorshift64* generator dedicated to UUIDs: it never touches the global Math::rand() sequence,
+// so generating ids does not change the random numbers a seeded game gets.
+static uint64_t _uuid_state = 0;
+
+static uint64_t _uuid_next() {
+
+	uint64_t x = _uuid_state;
+	x ^= x >> 12;
+	x ^= x << 25;
+	x ^= x >> 27;
+	_uuid_state = x;
+
+	return x * 2685821657736338717ULL;
+}
+
 String String::uuidv4_text() {
-	uint32_t timestamp = OS::get_singleton()->get_unix_time();
-	uint32_t ticks = OS::get_singleton()->get_ticks_msec();
-	uint32_t seed = Math::generate_seed();
-	uint8_t bytes[16] = {
-		// time low
-		(uint8_t)((timestamp)&0xff),
-		(uint8_t)((timestamp << 1) & 0xff),
-		(uint8_t)((timestamp << 2) & 0xff),
-		(uint8_t)((timestamp << 3) & 0xff),
 
-		// time mid
-		(uint8_t)((timestamp << 4) & 0xff),
-		(uint8_t)((timestamp << 5) & 0xff),
+	uint8_t bytes[16];
 
-		// time high
-		(uint8_t)((timestamp << 6) & 0xff),
-		(uint8_t)((timestamp << 7) & 0xff),
+	{
+		GLOBAL_LOCK_FUNCTION
 
-		// clock seq hi
-		(uint8_t)((ticks << 1) & 0x0f | 0x40),
+		// Mix the clock in at every call: two processes started together, or a process restored
+		// from a snapshot, quickly drift apart
+		uint64_t entropy = OS::get_singleton()->get_ticks_usec() ^ (uint64_t(OS::get_singleton()->get_unix_time()) << 32) ^ (uint64_t(OS::get_singleton()->get_process_ID()) << 16);
 
-		// clock seq low
-		(uint8_t)((ticks)&0xff),
+		if (_uuid_state == 0) {
+			_uuid_state = entropy ^ (uint64_t)(size_t)&_uuid_state ^ 0x9E3779B97F4A7C15ULL;
+		} else {
+			_uuid_state ^= entropy;
+		}
 
-		// node
-		(uint8_t)(Math::rand_from_seed(&seed) & 0x3f | 0x80),
-		(uint8_t)(Math::rand_from_seed(&seed) & 0xff),
-		(uint8_t)(Math::rand_from_seed(&seed) & 0xff),
-		(uint8_t)(Math::rand_from_seed(&seed) & 0xff),
-		(uint8_t)(Math::rand_from_seed(&seed) & 0xff),
-		(uint8_t)(Math::rand_from_seed(&seed) & 0xff)
-	};
+		if (_uuid_state == 0)
+			_uuid_state = 0x9E3779B97F4A7C15ULL;
+
+		uint64_t high = _uuid_next();
+		uint64_t low = _uuid_next();
+
+		for (int i = 0; i < 8; i++) {
+			bytes[i] = (uint8_t)(high >> (i * 8));
+			bytes[i + 8] = (uint8_t)(low >> (i * 8));
+		}
+	}
+
+	// RFC 4122: version 4 in the high nibble of byte 6, variant 10xx in byte 8
+	bytes[6] = (bytes[6] & 0x0f) | 0x40;
+	bytes[8] = (bytes[8] & 0x3f) | 0x80;
 
 	return String::hex_encode_buffer(bytes, 16)
 			.insert(8, UUID_DELIMITER)
@@ -927,7 +941,7 @@ String String::num(double p_num, int p_decimals) {
 #endif
 
 	buf[255] = 0;
-	//destroy trailing zeroes
+	// destroy trailing zeroes
 	{
 
 		bool period = false;
@@ -992,7 +1006,7 @@ String String::num(double p_num, int p_decimals) {
 
 			if (p_decimals == -1) {
 
-				if (digit == MAX_DIGITS) //no point in going to infinite
+				if (digit == MAX_DIGITS) // no point in going to infinite
 					break;
 
 				if ((dec - (float)((int)dec)) < 1e-6)
@@ -1285,7 +1299,7 @@ bool String::parse_utf8(const char *p_utf8, int p_len) {
 		bool has_bom = uint8_t(p_utf8[0]) == 0xEF && uint8_t(p_utf8[1]) == 0xBB && uint8_t(p_utf8[2]) == 0xBF;
 		if (has_bom) {
 
-			//just skip it
+			// just skip it
 			if (p_len >= 0)
 				p_len -= 3;
 			p_utf8 += 3;
@@ -1317,13 +1331,13 @@ bool String::parse_utf8(const char *p_utf8, int p_len) {
 					skip = 5;
 				else {
 					_UNICERROR("invalid skip");
-					return true; //invalid utf8
+					return true; // invalid utf8
 				}
 
 				if (skip == 1 && (c & 0x1E) == 0) {
-					//printf("overlong rejected\n");
+					// printf("overlong rejected\n");
 					_UNICERROR("overlong rejected");
-					return true; //reject overlong
+					return true; // reject overlong
 				}
 
 				str_size++;
@@ -1339,7 +1353,7 @@ bool String::parse_utf8(const char *p_utf8, int p_len) {
 
 		if (skip) {
 			_UNICERROR("no space left");
-			return true; //not enough spac
+			return true; // not enough spac
 		}
 	}
 
@@ -1372,18 +1386,18 @@ bool String::parse_utf8(const char *p_utf8, int p_len) {
 		else {
 			_UNICERROR("invalid len");
 
-			return true; //invalid UTF8
+			return true; // invalid UTF8
 		}
 
 		if (len > cstr_size) {
 			_UNICERROR("no space left");
-			return true; //not enough space
+			return true; // not enough space
 		}
 
 		if (len == 2 && (*p_utf8 & 0x1E) == 0) {
-			//printf("overlong rejected\n");
+			// printf("overlong rejected\n");
 			_UNICERROR("no space left");
-			return true; //reject overlong
+			return true; // reject overlong
 		}
 
 		/* Convert the first character */
@@ -1400,11 +1414,11 @@ bool String::parse_utf8(const char *p_utf8, int p_len) {
 
 				if ((p_utf8[i] & 0xC0) != 0x80) {
 					_UNICERROR("invalid utf8");
-					return true; //invalid utf8
+					return true; // invalid utf8
 				}
 				if (unichar == 0 && i == 2 && ((p_utf8[i] & 0x7F) >> (7 - len)) == 0) {
 					_UNICERROR("invalid utf8 overlong");
-					return true; //no overlong
+					return true; // no overlong
 				}
 				unichar = (unichar << 6) | (p_utf8[i] & 0x3F);
 			}
@@ -1412,7 +1426,7 @@ bool String::parse_utf8(const char *p_utf8, int p_len) {
 
 		//		printf("char %i, len %i\n",unichar,len);
 		if (sizeof(wchar_t) == 2 && unichar > 0xFFFF) {
-			unichar = ' '; //too long for windows
+			unichar = ' '; // too long for windows
 		}
 
 		*(dst++) = unichar;
@@ -1499,7 +1513,7 @@ CharString String::utf8() const {
 		}
 	}
 #undef APPEND_CHAR
-	*cdst = 0; //trailing zero
+	*cdst = 0; // trailing zero
 
 	return utf8s;
 }
@@ -1737,25 +1751,25 @@ bool String::is_numeric() const {
 
 template <class C>
 static double built_in_strtod(const C *string, /* A decimal ASCII floating-point number,
-				 * optionally preceded by white space. Must
-				 * have form "-I.FE-X", where I is the integer
-				 * part of the mantissa, F is the fractional
-				 * part of the mantissa, and X is the
-				 * exponent. Either of the signs may be "+",
-				 * "-", or omitted. Either I or F may be
-				 * omitted, or both. The decimal point isn't
-				 * necessary unless F is present. The "E" may
-				 * actually be an "e". E and X may both be
-				 * omitted (but not just one). */
+												* optionally preceded by white space. Must
+												* have form "-I.FE-X", where I is the integer
+												* part of the mantissa, F is the fractional
+												* part of the mantissa, and X is the
+												* exponent. Either of the signs may be "+",
+												* "-", or omitted. Either I or F may be
+												* omitted, or both. The decimal point isn't
+												* necessary unless F is present. The "E" may
+												* actually be an "e". E and X may both be
+												* omitted (but not just one). */
 		C **endPtr = NULL) /* If non-NULL, store terminating Cacter's
-				 * address here. */
+							* address here. */
 {
 
 	static const int maxExponent = 511; /* Largest possible base 10 exponent.  Any
-					 * exponent larger than this will already
-					 * produce underflow or overflow, so there's
-					 * no need to worry about additional digits.
-					 */
+										 * exponent larger than this will already
+										 * produce underflow or overflow, so there's
+										 * no need to worry about additional digits.
+										 */
 	static const double powersOf10[] = { /* Table giving binary powers of 10.  Entry */
 		10., /* is 10^2^i.  Used to convert decimal */
 		100., /* exponents into floating-point numbers. */
@@ -1775,23 +1789,23 @@ static double built_in_strtod(const C *string, /* A decimal ASCII floating-point
 	register int c;
 	int exp = 0; /* Exponent read from "EX" field. */
 	int fracExp = 0; /* Exponent that derives from the fractional
-				 * part. Under normal circumstatnces, it is
-				 * the negative of the number of digits in F.
-				 * However, if I is very long, the last digits
-				 * of I get dropped (otherwise a long I with a
-				 * large negative exponent could cause an
-				 * unnecessary overflow on I alone). In this
-				 * case, fracExp is incremented one for each
-				 * dropped digit. */
+					  * part. Under normal circumstatnces, it is
+					  * the negative of the number of digits in F.
+					  * However, if I is very long, the last digits
+					  * of I get dropped (otherwise a long I with a
+					  * large negative exponent could cause an
+					  * unnecessary overflow on I alone). In this
+					  * case, fracExp is incremented one for each
+					  * dropped digit. */
 	int mantSize; /* Number of digits in mantissa. */
 	int decPt; /* Number of mantissa digits BEFORE decimal
-				 * point. */
+				* point. */
 	const C *pExp; /* Temporarily holds location of exponent in
-				 * string. */
+					* string. */
 
 	/*
-     * Strip off leading blanks and check for a sign.
-     */
+	 * Strip off leading blanks and check for a sign.
+	 */
 
 	p = string;
 	while (*p == ' ' || *p == '\t' || *p == '\n') {
@@ -1808,9 +1822,9 @@ static double built_in_strtod(const C *string, /* A decimal ASCII floating-point
 	}
 
 	/*
-     * Count the number of digits in the mantissa (including the decimal
-     * point), and also locate the decimal point.
-     */
+	 * Count the number of digits in the mantissa (including the decimal
+	 * point), and also locate the decimal point.
+	 */
 
 	decPt = -1;
 	for (mantSize = 0;; mantSize += 1) {
@@ -1825,11 +1839,11 @@ static double built_in_strtod(const C *string, /* A decimal ASCII floating-point
 	}
 
 	/*
-     * Now suck up the digits in the mantissa. Use two integers to collect 9
-     * digits each (this is faster than using floating-point). If the mantissa
-     * has more than 18 digits, ignore the extras, since they can't affect the
-     * value anyway.
-     */
+	 * Now suck up the digits in the mantissa. Use two integers to collect 9
+	 * digits each (this is faster than using floating-point). If the mantissa
+	 * has more than 18 digits, ignore the extras, since they can't affect the
+	 * value anyway.
+	 */
 
 	pExp = p;
 	p -= mantSize;
@@ -1875,8 +1889,8 @@ static double built_in_strtod(const C *string, /* A decimal ASCII floating-point
 	}
 
 	/*
-     * Skim off the exponent.
-     */
+	 * Skim off the exponent.
+	 */
 
 	p = pExp;
 	if ((*p == 'E') || (*p == 'e')) {
@@ -1906,10 +1920,10 @@ static double built_in_strtod(const C *string, /* A decimal ASCII floating-point
 	}
 
 	/*
-     * Generate a floating-point number that represents the exponent. Do this
-     * by processing the exponent one bit at a time to combine many powers of
-     * 2 of 10. Then combine the exponent with the fraction.
-     */
+	 * Generate a floating-point number that represents the exponent. Do this
+	 * by processing the exponent one bit at a time to combine many powers of
+	 * 2 of 10. Then combine the exponent with the fraction.
+	 */
 
 	if (exp < 0) {
 		expSign = true;
@@ -1955,7 +1969,7 @@ double String::to_double(const char *p_str) {
 
 #ifndef NO_USE_STDLIB
 	return built_in_strtod<char>(p_str);
-//return atof(p_str); DOES NOT WORK ON ANDROID(??)
+// return atof(p_str); DOES NOT WORK ON ANDROID(??)
 #else
 	return built_in_strtod<char>(p_str);
 #endif
@@ -2209,7 +2223,7 @@ double String::to_double() const {
 		return 0;
 #ifndef NO_USE_STDLIB
 	return built_in_strtod<CharType>(c_str());
-//return wcstod(c_str(),NULL); DOES NOT WORK ON ANDROID :(
+// return wcstod(c_str(),NULL); DOES NOT WORK ON ANDROID :(
 #else
 	return built_in_strtod<CharType>(c_str());
 #endif
@@ -2600,7 +2614,7 @@ int String::find(String p_str, int p_from) const {
 	int len = length();
 
 	if (src_len == 0 || len == 0)
-		return -1; //wont find anything!
+		return -1; // wont find anything!
 
 	const CharType *src = c_str();
 
@@ -2637,13 +2651,13 @@ int String::findmk(const Vector<String> &p_keys, int p_from, int *r_key) const {
 	if (p_keys.size() == 0)
 		return -1;
 
-	//int src_len=p_str.length();
+	// int src_len=p_str.length();
 	const String *keys = &p_keys[0];
 	int key_count = p_keys.size();
 	int len = length();
 
 	if (len == 0)
-		return -1; //wont find anything!
+		return -1; // wont find anything!
 
 	const CharType *src = c_str();
 
@@ -2692,7 +2706,7 @@ int String::findn(String p_str, int p_from) const {
 	int src_len = p_str.length();
 
 	if (src_len == 0 || length() == 0)
-		return -1; //wont find anything!
+		return -1; // wont find anything!
 
 	const CharType *srcd = c_str();
 
@@ -2727,12 +2741,12 @@ int String::findn(String p_str, int p_from) const {
 
 int String::rfind(String p_str, int p_from) const {
 
-	//stabilish a limit
+	// stabilish a limit
 	int limit = length() - p_str.length();
 	if (limit < 0)
 		return -1;
 
-	//stabilish a starting point
+	// stabilish a starting point
 	if (p_from < 0)
 		p_from = limit;
 	else if (p_from > limit)
@@ -2742,7 +2756,7 @@ int String::rfind(String p_str, int p_from) const {
 	int len = length();
 
 	if (src_len == 0 || len == 0)
-		return -1; //wont find anything!
+		return -1; // wont find anything!
 
 	const CharType *src = c_str();
 
@@ -2773,12 +2787,12 @@ int String::rfind(String p_str, int p_from) const {
 }
 int String::rfindn(String p_str, int p_from) const {
 
-	//stabilish a limit
+	// stabilish a limit
 	int limit = length() - p_str.length();
 	if (limit < 0)
 		return -1;
 
-	//stabilish a starting point
+	// stabilish a starting point
 	if (p_from < 0)
 		p_from = limit;
 	else if (p_from > limit)
@@ -2788,7 +2802,7 @@ int String::rfindn(String p_str, int p_from) const {
 	int len = length();
 
 	if (src_len == 0 || len == 0)
-		return -1; //wont find anything!
+		return -1; // wont find anything!
 
 	const CharType *src = c_str();
 
@@ -2994,7 +3008,7 @@ String String::remove_diacritics() const {
 	if (!initialize) {
 		DIACRITICS_LETTERS = String::utf8("Š,Œ,Ž,š,œ,ž,Ÿ,¥,µ,À,Á,Â,Ã,Ä,Å,Æ,Ç,È,É,Ê,Ë,Ì,Í,Î,Ï,Ð,Ñ,Ò,Ó,Ô,Õ,Ö,Ø,Ù,Ú,Û,Ü,Ý,ß,à,á,â,ã,ä,å,æ,ç,è,é,ê,ë,ì,í,î,ï,ð,ñ,ò,ó,ô,õ,ö,ø,ù,ú,û,ü,ý,ÿ").split(",");
 		DIACRITICS_LETTERS_LENGTH = DIACRITICS_LETTERS.size();
-		DIACRITICS_LETTERS_LIST = String::utf8("S,OE,Z,s,oe,z,Y,Y,u,A,A,A,A,A,A,AE,C,E,E,E,E,I,I,I,I,D,N,O,O,O,O,O,O,U,U,U,U,Y,s,a,a,a,a,a,a,ae,c,e,e,e,e,i,i,i,i,o,n,o,o,o,o,o,o,u,u,u,u,y,y").split(",");
+		DIACRITICS_LETTERS_LIST = String::utf8("S,OE,Z,s,oe,z,Y,Y,u,A,A,A,A,A,A,AE,C,E,E,E,E,I,I,I,I,D,N,O,O,O,O,O,O,U,U,U,U,Y,s,a,a,a,a,a,a,ae,c,e,e,e,e,i,i,i,i,d,n,o,o,o,o,o,o,u,u,u,u,y,y").split(",");
 
 		initialize = true;
 	}
@@ -3021,7 +3035,7 @@ String String::format(const Variant &values, String placeholder) const {
 		for (int i = 0; i < values_arr.size(); i++) {
 			String i_as_str = String::num_int64(i);
 
-			if (values_arr[i].get_type() == Variant::ARRAY) { //Array in Array structure [["name","RobotGuy"],[0,"godot"],["strength",9000.91]]
+			if (values_arr[i].get_type() == Variant::ARRAY) { // Array in Array structure [["name","RobotGuy"],[0,"godot"],["strength",9000.91]]
 				Array value_arr = values_arr[i];
 
 				if (value_arr.size() == 2) {
@@ -3045,7 +3059,7 @@ String String::format(const Variant &values, String placeholder) const {
 				} else {
 					ERR_PRINT(String("STRING.format Inner Array size != 2 ").ascii().get_data());
 				}
-			} else { //Array structure ["RobotGuy","Logis","rookie"]
+			} else { // Array structure ["RobotGuy","Logis","rookie"]
 				Variant v_val = values_arr[i];
 				String val;
 				val = v_val.get_construct_string();
@@ -3358,7 +3372,7 @@ bool String::is_valid_identifier() const {
 	return true;
 }
 
-//kind of poor should be rewritten properly
+// kind of poor should be rewritten properly
 
 String String::word_wrap(int p_chars_per_line) const {
 
@@ -3371,7 +3385,7 @@ String String::word_wrap(int p_chars_per_line) const {
 				ret += substr(from, i - from + 1) + "\n";
 			} else {
 				ret += substr(from, last_space - from) + "\n";
-				i = last_space; //rewind
+				i = last_space; // rewind
 			}
 			from = i + 1;
 			last_space = -1;
@@ -3735,7 +3749,7 @@ bool String::is_valid_float() const {
 		from++;
 	}
 
-	//this was pulled out of my ass, i wonder if it's correct...
+	// this was pulled out of my ass, i wonder if it's correct...
 
 	bool exponent_found = false;
 	bool period_found = false;
@@ -3801,25 +3815,25 @@ String String::path_to(const String &p_path) const {
 
 	} else if (src.begins_with("/") && dst.begins_with("/")) {
 
-		//nothing
+		// nothing
 	} else {
-		//dos style
+		// dos style
 		String src_begin = src.get_slicec('/', 0);
 		String dst_begin = dst.get_slicec('/', 0);
 
 		if (src_begin != dst_begin)
-			return p_path; //impossible to do this
+			return p_path; // impossible to do this
 
 		base = src_begin;
 		src = src.substr(src_begin.length(), src.length());
 		dst = dst.substr(dst_begin.length(), dst.length());
 	}
 
-	//remove leading and trailing slash and split
+	// remove leading and trailing slash and split
 	Vector<String> src_dirs = src.substr(1, src.length() - 2).split("/");
 	Vector<String> dst_dirs = dst.substr(1, dst.length() - 2).split("/");
 
-	//find common parent
+	// find common parent
 	int common_parent = 0;
 
 	while (true) {
@@ -4069,17 +4083,77 @@ String String::lpad(int min_length, const String &character) const {
 //   "fish %s pie" % "frog"
 //   "fish %s %d pie" % ["frog", 12]
 // In case of an error, the string returned is the error description and "error" is true.
+// Appends p_len characters at once (sprintf copies literal text in runs, not char by char).
+static void _sprintf_append(String &r_str, const CharType *p_chars, int p_len) {
+
+	if (p_len <= 0)
+		return;
+
+	int from = r_str.length();
+	r_str.resize(from + p_len + 1);
+	CharType *dst = &r_str[0];
+	for (int i = 0; i < p_len; i++)
+		dst[from + i] = p_chars[i];
+	dst[from + p_len] = 0;
+}
+
+static void _sprintf_append_repeat(String &r_str, CharType p_char, int p_count) {
+
+	if (p_count <= 0)
+		return;
+
+	int from = r_str.length();
+	r_str.resize(from + p_count + 1);
+	CharType *dst = &r_str[0];
+	for (int i = 0; i < p_count; i++)
+		dst[from + i] = p_char;
+	dst[from + p_count] = 0;
+}
+
+// Sign and padding of a number, like C: the width counts the sign and zeros go after the sign.
+static void _sprintf_append_number(String &r_str, const String &p_digits, bool p_negative, bool p_show_sign, bool p_pad_with_zeroes, bool p_left_justified, int p_min_chars) {
+
+	CharType sign = p_negative ? '-' : (p_show_sign ? '+' : 0);
+	int pad = p_min_chars - p_digits.length() - (sign ? 1 : 0);
+
+	if (pad > 0 && !p_left_justified && !p_pad_with_zeroes)
+		_sprintf_append_repeat(r_str, ' ', pad);
+	if (sign)
+		_sprintf_append(r_str, &sign, 1);
+	if (pad > 0 && !p_left_justified && p_pad_with_zeroes)
+		_sprintf_append_repeat(r_str, '0', pad);
+
+	_sprintf_append(r_str, p_digits.c_str(), p_digits.length());
+
+	if (pad > 0 && p_left_justified)
+		_sprintf_append_repeat(r_str, ' ', pad);
+}
+
+static void _sprintf_append_padded(String &r_str, const String &p_str, bool p_left_justified, int p_min_chars) {
+
+	int pad = p_min_chars - p_str.length();
+
+	if (pad > 0 && !p_left_justified)
+		_sprintf_append_repeat(r_str, ' ', pad);
+
+	_sprintf_append(r_str, p_str.c_str(), p_str.length());
+
+	if (pad > 0 && p_left_justified)
+		_sprintf_append_repeat(r_str, ' ', pad);
+}
+
 String String::sprintf(const Array &values, bool *error) const {
 	String formatted;
-	CharType *self = (CharType *)c_str();
+	const CharType *self = c_str();
+	const CharType *literal = self; // start of the literal text not copied yet
 	bool in_format = false;
 	int value_index = 0;
-	int min_chars;
-	int min_decimals;
-	bool in_decimals;
-	bool pad_with_zeroes;
-	bool left_justified;
-	bool show_sign;
+	int min_chars = 0;
+	int min_decimals = 6;
+	bool in_decimals = false;
+	bool pad_with_zeroes = false;
+	bool left_justified = false;
+	bool show_sign = false;
 
 	*error = true;
 
@@ -4089,8 +4163,9 @@ String String::sprintf(const Array &values, bool *error) const {
 		if (in_format) { // We have % - lets see what else we get.
 			switch (c) {
 				case '%': { // Replace %% with %
-					formatted += chr(c);
+					_sprintf_append(formatted, self, 1);
 					in_format = false;
+					literal = self + 1;
 					break;
 				}
 				case 'd': // Integer (signed)
@@ -4106,10 +4181,9 @@ String String::sprintf(const Array &values, bool *error) const {
 					}
 
 					int64_t value = values[value_index];
-					int base;
+					int base = 10;
 					bool capitalize = false;
 					switch (c) {
-						case 'd': base = 10; break;
 						case 'o': base = 8; break;
 						case 'x': base = 16; break;
 						case 'X':
@@ -4117,29 +4191,12 @@ String String::sprintf(const Array &values, bool *error) const {
 							capitalize = true;
 							break;
 					}
-					// Get basic number.
-					String str = String::num_int64(ABS(value), base, capitalize);
-					int number_len = str.length();
 
-					// Padding.
-					String pad_char = pad_with_zeroes ? String("0") : String(" ");
-					if (left_justified) {
-						str = str.rpad(min_chars, pad_char);
-					} else {
-						str = str.lpad(min_chars, pad_char);
-					}
+					_sprintf_append_number(formatted, String::num_int64(ABS(value), base, capitalize), value < 0, show_sign, pad_with_zeroes, left_justified, min_chars);
 
-					// Sign.
-					if (show_sign && value >= 0) {
-						str = str.insert(pad_with_zeroes ? 0 : str.length() - number_len, "+");
-					} else if (value < 0) {
-						str = str.insert(pad_with_zeroes ? 0 : str.length() - number_len, "-");
-					}
-
-					formatted += str;
 					++value_index;
 					in_format = false;
-
+					literal = self + 1;
 					break;
 				}
 				case 'f': { // Float
@@ -4152,27 +4209,20 @@ String String::sprintf(const Array &values, bool *error) const {
 					}
 
 					double value = values[value_index];
-					String str = String::num(value, min_decimals);
+					// -0.0 keeps its sign, like printf
+					bool negative = value < 0 || (value == 0 && 1.0 / value < 0);
+					String str = String::num(Math::abs(value), min_decimals); // Math::abs also clears the sign of -0.0
 
-					// Pad decimals out.
-					str = str.pad_decimals(min_decimals);
-
-					// Show sign
-					if (show_sign && value >= 0) {
-						str = str.insert(0, "+");
+					// Pad decimals out (not for inf and nan).
+					if (!Math::is_inf(value) && !Math::is_nan(value)) {
+						str = str.pad_decimals(min_decimals);
 					}
 
-					// Padding
-					if (left_justified) {
-						str = str.rpad(min_chars);
-					} else {
-						str = str.lpad(min_chars);
-					}
+					_sprintf_append_number(formatted, str, negative, show_sign, pad_with_zeroes, left_justified, min_chars);
 
-					formatted += str;
 					++value_index;
 					in_format = false;
-
+					literal = self + 1;
 					break;
 				}
 				case 's': { // String
@@ -4180,17 +4230,11 @@ String String::sprintf(const Array &values, bool *error) const {
 						return "not enough arguments for format string";
 					}
 
-					String str = values[value_index];
-					// Padding.
-					if (left_justified) {
-						str = str.rpad(min_chars);
-					} else {
-						str = str.lpad(min_chars);
-					}
+					_sprintf_append_padded(formatted, values[value_index], left_justified, min_chars);
 
-					formatted += str;
 					++value_index;
 					in_format = false;
+					literal = self + 1;
 					break;
 				}
 				case 'c': {
@@ -4201,13 +4245,15 @@ String String::sprintf(const Array &values, bool *error) const {
 					// Convert to character.
 					String str;
 					if (values[value_index].is_num()) {
-						int value = values[value_index];
+						int64_t value = values[value_index];
+						// Any character the engine can hold, not only 0-255
+						int64_t max_char = sizeof(CharType) >= 4 ? 0x10FFFF : 0xFFFF;
 						if (value < 0) {
-							return "unsigned byte integer is lower than maximum";
-						} else if (value > 255) {
-							return "unsigned byte integer is greater than maximum";
+							return "character code is lower than minimum";
+						} else if (value > max_char) {
+							return "character code is greater than maximum";
 						}
-						str = chr(values[value_index]);
+						str = chr((CharType)value);
 					} else if (values[value_index].get_type() == Variant::STRING) {
 						str = values[value_index];
 						if (str.length() != 1) {
@@ -4217,16 +4263,11 @@ String String::sprintf(const Array &values, bool *error) const {
 						return "%c requires number or single-character string";
 					}
 
-					// Padding.
-					if (left_justified) {
-						str = str.rpad(min_chars);
-					} else {
-						str = str.lpad(min_chars);
-					}
+					_sprintf_append_padded(formatted, str, left_justified, min_chars);
 
-					formatted += str;
 					++value_index;
 					in_format = false;
+					literal = self + 1;
 					break;
 				}
 				case '-': { // Left justify
@@ -4282,7 +4323,12 @@ String String::sprintf(const Array &values, bool *error) const {
 					int size = values[value_index];
 
 					if (in_decimals) {
-						min_decimals = size;
+						// negative precision: as if there was none, like printf
+						min_decimals = size < 0 ? 6 : size;
+					} else if (size < 0) {
+						// negative width: left justified, like printf
+						left_justified = true;
+						min_chars = -size;
 					} else {
 						min_chars = size;
 					}
@@ -4295,27 +4341,24 @@ String String::sprintf(const Array &values, bool *error) const {
 					return "unsupported format character";
 				}
 			}
-		} else { // Not in format string.
-			switch (c) {
-				case '%':
-					in_format = true;
-					// Back to defaults:
-					min_chars = 0;
-					min_decimals = 6;
-					pad_with_zeroes = false;
-					left_justified = false;
-					show_sign = false;
-					in_decimals = false;
-					break;
-				default:
-					formatted += chr(c);
-			}
+		} else if (c == '%') { // Not in format string.
+			_sprintf_append(formatted, literal, self - literal);
+			in_format = true;
+			// Back to defaults:
+			min_chars = 0;
+			min_decimals = 6;
+			pad_with_zeroes = false;
+			left_justified = false;
+			show_sign = false;
+			in_decimals = false;
 		}
 	}
 
 	if (in_format) {
 		return "incomplete format";
 	}
+
+	_sprintf_append(formatted, literal, self - literal);
 
 	if (value_index != values.size()) {
 		return "not all arguments converted during string formatting";

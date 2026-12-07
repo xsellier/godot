@@ -34,12 +34,12 @@
 #include "io/marshalls.h"
 #include "os/dir_access.h"
 #include "version.h"
-//#define print_bl(m_what) print_line(m_what)
+// #define print_bl(m_what) print_line(m_what)
 #define print_bl(m_what)
 
 enum {
 
-	//numbering must be different from variant, in case new variant types are added (variant must be always contiguous for jumptable optimization)
+	// numbering must be different from variant, in case new variant types are added (variant must be always contiguous for jumptable optimization)
 	VARIANT_NIL = 1,
 	VARIANT_BOOL = 2,
 	VARIANT_INT = 3,
@@ -113,7 +113,7 @@ void ResourceInteractiveLoaderBinary::_advance_padding(uint32_t p_len) {
 	uint32_t extra = 4 - (p_len % 4);
 	if (extra < 4) {
 		for (uint32_t i = 0; i < extra; i++)
-			f->get_8(); //pad to 32
+			f->get_8(); // pad to 32
 	}
 }
 
@@ -357,7 +357,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 				r_v = Image(width, height, mipmaps, fmt, imgdata);
 
 			} else {
-				//compressed
+				// compressed
 				DVector<uint8_t> data;
 				data.resize(f->get_32());
 				DVector<uint8_t>::Write w = data.write();
@@ -398,7 +398,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 			property = string_map[f->get_32()];
 
 			NodePath np = NodePath(names, subnames, absolute, property);
-			//print_line("got path: "+String(np));
+			// print_line("got path: "+String(np));
 
 			r_v = np;
 
@@ -414,7 +414,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 			switch (type) {
 
 				case OBJECT_EMPTY: {
-					//do none
+					// do none
 
 				} break;
 				case OBJECT_INTERNAL_RESOURCE: {
@@ -434,7 +434,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 
 				} break;
 				case OBJECT_EXTERNAL_RESOURCE: {
-					//old file format, still around for compatibility
+					// old file format, still around for compatibility
 
 					String type = get_unicode_string();
 					String path = get_unicode_string();
@@ -463,7 +463,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 
 				} break;
 				case OBJECT_EXTERNAL_RESOURCE_INDEX: {
-					//new file format, just refers to an index in the external list
+					// new file format, just refers to an index in the external list
 					uint32_t erindex = f->get_32();
 
 					if (p_for_export_data) {
@@ -505,7 +505,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 		case VARIANT_DICTIONARY: {
 
 			uint32_t len = f->get_32();
-			Dictionary d(len & 0x80000000); //last bit means shared
+			Dictionary d(len & 0x80000000); // last bit means shared
 			len &= 0x7FFFFFFF;
 			for (uint32_t i = 0; i < len; i++) {
 				Variant key;
@@ -521,7 +521,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 		case VARIANT_ARRAY: {
 
 			uint32_t len = f->get_32();
-			Array a(len & 0x80000000); //last bit means shared
+			Array a(len & 0x80000000); // last bit means shared
 			len &= 0x7FFFFFFF;
 			a.resize(len);
 			for (uint32_t i = 0; i < len; i++) {
@@ -690,7 +690,7 @@ Error ResourceInteractiveLoaderBinary::parse_variant(Variant &r_v, bool p_for_ex
 		} break;
 	}
 
-	return OK; //never reach anyway
+	return OK; // never reach anyway
 }
 
 void ResourceInteractiveLoaderBinary::set_local_path(const String &p_local_path) {
@@ -746,7 +746,7 @@ Error ResourceInteractiveLoaderBinary::poll() {
 
 	bool main = s == (internal_resources.size() - 1);
 
-	//maybe it is loaded already
+	// maybe it is loaded already
 	String path;
 	int subindex = 0;
 
@@ -760,7 +760,7 @@ Error ResourceInteractiveLoaderBinary::poll() {
 		}
 
 		if (ResourceCache::has(path)) {
-			//already loaded, don't do anything
+			// already loaded, don't do anything
 			stage++;
 			error = OK;
 			return error;
@@ -787,7 +787,7 @@ Error ResourceInteractiveLoaderBinary::poll() {
 	Resource *r = obj->cast_to<Resource>();
 	if (!r) {
 		error = ERR_FILE_CORRUPT;
-		memdelete(obj); //bye
+		memdelete(obj); // bye
 		ERR_EXPLAIN(local_path + ":Resource type in resource field not a resource, type is: " + obj->get_type());
 		ERR_FAIL_COND_V(!r, ERR_FILE_CORRUPT);
 	}
@@ -799,7 +799,7 @@ Error ResourceInteractiveLoaderBinary::poll() {
 
 	int pc = f->get_32();
 
-	//set properties
+	// set properties
 
 	for (int i = 0; i < pc; i++) {
 
@@ -912,7 +912,7 @@ Error ResourceInteractiveLoaderBinary::get_export_data(ExportData &r_export_data
 
 		bool main = i == (internal_resources.size() - 1);
 
-		//maybe it is loaded already
+		// maybe it is loaded already
 
 		r_export_data.resources.resize(r_export_data.resources.size() + 1);
 		ExportData::ResourceData &res_data = r_export_data.resources[r_export_data.resources.size() - 1];
@@ -939,7 +939,7 @@ Error ResourceInteractiveLoaderBinary::get_export_data(ExportData &r_export_data
 
 		int pc = f->get_32();
 
-		//set properties
+		// set properties
 
 		for (int i = 0; i < pc; i++) {
 
@@ -995,13 +995,13 @@ void ResourceInteractiveLoaderBinary::open(FileAccess *p_f) {
 	uint8_t header[4];
 	f->get_buffer(header, 4);
 	if (header[0] == 'R' && header[1] == 'S' && header[2] == 'C' && header[3] == 'C') {
-		//compressed
+		// compressed
 		FileAccessCompressed *fac = memnew(FileAccessCompressed);
 		fac->open_after_magic(f);
 		f = fac;
 
 	} else if (header[0] != 'R' || header[1] != 'S' || header[2] != 'R' || header[3] != 'C') {
-		//not normal
+		// not normal
 
 		error = ERR_FILE_UNRECOGNIZED;
 		ERR_EXPLAIN("Unrecognized binary resource file: " + local_path);
@@ -1017,7 +1017,7 @@ void ResourceInteractiveLoaderBinary::open(FileAccess *p_f) {
 
 	bool use_real64 = f->get_32();
 
-	f->set_endian_swap(big_endian != 0); //read big endian if saved as big endian
+	f->set_endian_swap(big_endian != 0); // read big endian if saved as big endian
 
 	uint32_t ver_major = f->get_32();
 	uint32_t ver_minor = f->get_32();
@@ -1043,7 +1043,7 @@ void ResourceInteractiveLoaderBinary::open(FileAccess *p_f) {
 
 	importmd_ofs = f->get_64();
 	for (int i = 0; i < 14; i++)
-		f->get_32(); //skip a few reserved fields
+		f->get_32(); // skip a few reserved fields
 
 	uint32_t string_table_size = f->get_32();
 	string_map.resize(string_table_size);
@@ -1064,7 +1064,7 @@ void ResourceInteractiveLoaderBinary::open(FileAccess *p_f) {
 		external_resources.push_back(er);
 	}
 
-	//see if the exporter has different set of external resources for more efficient loading
+	// see if the exporter has different set of external resources for more efficient loading
 	/*
 	String preload_depts = "deps/"+res_path.md5_text();
 	if (Globals::get_singleton()->has(preload_depts)) {
@@ -1107,13 +1107,13 @@ String ResourceInteractiveLoaderBinary::recognize(FileAccess *p_f) {
 	uint8_t header[4];
 	f->get_buffer(header, 4);
 	if (header[0] == 'R' && header[1] == 'S' && header[2] == 'C' && header[3] == 'C') {
-		//compressed
+		// compressed
 		FileAccessCompressed *fac = memnew(FileAccessCompressed);
 		fac->open_after_magic(f);
 		f = fac;
 
 	} else if (header[0] != 'R' || header[1] != 'S' || header[2] != 'R' || header[3] != 'C') {
-		//not normal
+		// not normal
 		error = ERR_FILE_UNRECOGNIZED;
 		return "";
 	}
@@ -1127,7 +1127,7 @@ String ResourceInteractiveLoaderBinary::recognize(FileAccess *p_f) {
 
 	bool use_real64 = f->get_32();
 
-	f->set_endian_swap(big_endian != 0); //read big endian if saved as big endian
+	f->set_endian_swap(big_endian != 0); // read big endian if saved as big endian
 
 	uint32_t ver_major = f->get_32();
 	uint32_t ver_minor = f->get_32();
@@ -1212,7 +1212,7 @@ void ResourceFormatLoaderBinary::get_recognized_extensions(List<String> *p_exten
 
 bool ResourceFormatLoaderBinary::handles_type(const String &p_type) const {
 
-	return true; //handles all
+	return true; // handles all
 }
 
 Error ResourceFormatLoaderBinary::load_import_metadata(const String &p_path, Ref<ResourceImportMetadata> &r_var) const {
@@ -1307,7 +1307,7 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 	uint8_t header[4];
 	f->get_buffer(header, 4);
 	if (header[0] == 'R' && header[1] == 'S' && header[2] == 'C' && header[3] == 'C') {
-		//compressed
+		// compressed
 		FileAccessCompressed *fac = memnew(FileAccessCompressed);
 		fac->open_after_magic(f);
 		f = fac;
@@ -1324,9 +1324,9 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 		fw = facw;
 
 	} else if (header[0] != 'R' || header[1] != 'S' || header[2] != 'R' || header[3] != 'C') {
-		//not normal
+		// not normal
 
-		//error=ERR_FILE_UNRECOGNIZED;
+		// error=ERR_FILE_UNRECOGNIZED;
 		memdelete(f);
 		ERR_EXPLAIN("Unrecognized binary resource file: " + local_path);
 		ERR_FAIL_V(ERR_FILE_UNRECOGNIZED);
@@ -1347,10 +1347,10 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 
 	bool use_real64 = f->get_32();
 
-	f->set_endian_swap(big_endian != 0); //read big endian if saved as big endian
+	f->set_endian_swap(big_endian != 0); // read big endian if saved as big endian
 	fw->store_32(endian_swap);
 	fw->set_endian_swap(big_endian != 0);
-	fw->store_32(use_real64); //use real64
+	fw->store_32(use_real64); // use real64
 
 	uint32_t ver_major = f->get_32();
 	uint32_t ver_minor = f->get_32();
@@ -1363,7 +1363,7 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 		DirAccess *da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
 		da->remove(p_path + ".depren");
 		memdelete(da);
-		//fuck it, use the old approach;
+		// fuck it, use the old approach;
 
 		WARN_PRINT(("This file is old, so it can't refactor dependencies, opening and resaving: " + p_path).utf8().get_data());
 
@@ -1401,22 +1401,22 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 		ERR_FAIL_V(ERR_FILE_UNRECOGNIZED);
 	}
 
-	fw->store_32(VERSION_MAJOR); //current version
+	fw->store_32(VERSION_MAJOR); // current version
 	fw->store_32(VERSION_MINOR);
 	fw->store_32(FORMAT_VERSION);
 
-	save_ustring(fw, get_ustring(f)); //type
+	save_ustring(fw, get_ustring(f)); // type
 
 	size_t md_ofs = f->get_pos();
 	size_t importmd_ofs = f->get_64();
-	fw->store_64(0); //metadata offset
+	fw->store_64(0); // metadata offset
 
 	for (int i = 0; i < 14; i++) {
 		fw->store_32(0);
 		f->get_32();
 	}
 
-	//string table
+	// string table
 	uint32_t string_table_size = f->get_32();
 
 	fw->store_32(string_table_size);
@@ -1427,7 +1427,7 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 		save_ustring(fw, s);
 	}
 
-	//external resources
+	// external resources
 	uint32_t ext_resources_size = f->get_32();
 	fw->store_32(ext_resources_size);
 	for (uint32_t i = 0; i < ext_resources_size; i++) {
@@ -1447,7 +1447,7 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 		}
 
 		if (relative) {
-			//restore relative
+			// restore relative
 			path = local_path.path_to_file(path);
 		}
 
@@ -1457,7 +1457,7 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 
 	int64_t size_diff = (int64_t)fw->get_pos() - (int64_t)f->get_pos();
 
-	//internal resources
+	// internal resources
 	uint32_t int_resources_size = f->get_32();
 	fw->store_32(int_resources_size);
 
@@ -1469,7 +1469,7 @@ Error ResourceFormatLoaderBinary::rename_dependencies(const String &p_path, cons
 		fw->store_64(offset + size_diff);
 	}
 
-	//rest of file
+	// rest of file
 	uint8_t b = f->get_8();
 	while (!f->eof_reached()) {
 		fw->store_8(b);
@@ -1499,7 +1499,7 @@ String ResourceFormatLoaderBinary::get_resource_type(const String &p_path) const
 
 	FileAccess *f = FileAccess::open(p_path, FileAccess::READ);
 	if (!f) {
-		return ""; //could not rwead
+		return ""; // could not rwead
 	}
 
 	Ref<ResourceInteractiveLoaderBinary> ria = memnew(ResourceInteractiveLoaderBinary);
@@ -1519,7 +1519,7 @@ void ResourceFormatSaverBinaryInstance::_pad_buffer(int p_bytes) {
 	int extra = 4 - (p_bytes % 4);
 	if (extra < 4) {
 		for (int i = 0; i < extra; i++)
-			f->store_8(0); //pad to 32
+			f->store_8(0); // pad to 32
 	}
 }
 
@@ -1541,7 +1541,8 @@ void ResourceFormatSaverBinaryInstance::write_variant(const Variant &p_property,
 		case Variant::INT: {
 
 			int64_t val = p_property;
-			if (val > 0x7FFFFFFF || val < -0x80000000) {
+			// 0x80000000 is an unsigned int: "-0x80000000" is 2147483648, not INT32_MIN
+			if (val > (int64_t)0x7FFFFFFF || val < -(int64_t)0x80000000) {
 				f->store_32(VARIANT_INT64);
 				f->store_64(val);
 
@@ -1699,7 +1700,7 @@ void ResourceFormatSaverBinaryInstance::write_variant(const Variant &p_property,
 			float quality = 0.7;
 
 			if (val.get_format() <= Image::FORMAT_INDEXED_ALPHA) {
-				//can only compress uncompressed stuff
+				// can only compress uncompressed stuff
 
 				if (p_hint.hint == PROPERTY_HINT_IMAGE_COMPRESS_LOSSY && Image::lossy_packer) {
 					encoding = IMAGE_ENCODING_LOSSY;
@@ -1712,7 +1713,7 @@ void ResourceFormatSaverBinaryInstance::write_variant(const Variant &p_property,
 				}
 			}
 
-			f->store_32(encoding); //raw encoding
+			f->store_32(encoding); // raw encoding
 
 			if (encoding == IMAGE_ENCODING_RAW) {
 
@@ -1840,7 +1841,7 @@ void ResourceFormatSaverBinaryInstance::write_variant(const Variant &p_property,
 
 				f->store_32(OBJECT_INTERNAL_RESOURCE);
 				f->store_32(res->get_subindex());
-				//internal resource
+				// internal resource
 			}
 
 		} break;
@@ -1860,7 +1861,7 @@ void ResourceFormatSaverBinaryInstance::write_variant(const Variant &p_property,
 
 			for (List<Variant>::Element *E = keys.front(); E; E = E->next()) {
 
-				//if (!_check_type(dict[E->get()]))
+				// if (!_check_type(dict[E->get()]))
 				//	continue;
 
 				write_variant(E->get());
@@ -2036,7 +2037,7 @@ void ResourceFormatSaverBinaryInstance::_find_resources(const Variant &p_variant
 			}
 		} break;
 		case Variant::NODE_PATH: {
-			//take the chance and save node path strings
+			// take the chance and save node path strings
 			NodePath np = p_variant;
 			for (int i = 0; i < np.get_name_count(); i++)
 				get_string_index(np.get_name(i));
@@ -2145,12 +2146,12 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 		takeover_paths = false;
 
 	local_path = p_path.get_base_dir();
-	//bin_meta_idx = get_string_index("__bin_meta__"); //is often used, so create
+	// bin_meta_idx = get_string_index("__bin_meta__"); //is often used, so create
 
 	_find_resources(p_resource, true);
 
 	if (!(p_flags & ResourceSaver::FLAG_COMPRESS)) {
-		//save header compressed
+		// save header compressed
 		static const uint8_t header[4] = { 'R', 'S', 'R', 'C' };
 		f->store_buffer(header, 4);
 	}
@@ -2161,7 +2162,7 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 	} else
 		f->store_32(0);
 
-	f->store_32(0); //64 bits file, false for now
+	f->store_32(0); // 64 bits file, false for now
 	f->store_32(VERSION_MAJOR);
 	f->store_32(VERSION_MINOR);
 	f->store_32(FORMAT_VERSION);
@@ -2171,10 +2172,10 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 		return ERR_CANT_CREATE;
 	}
 
-	//f->store_32(saved_resources.size()+external_resources.size()); // load steps -not needed
+	// f->store_32(saved_resources.size()+external_resources.size()); // load steps -not needed
 	save_unicode_string(p_resource->get_type());
 	uint64_t md_at = f->get_pos();
-	f->store_64(0); //offset to impoty metadata
+	f->store_64(0); // offset to impoty metadata
 	for (int i = 0; i < 14; i++)
 		f->store_32(0); // reserved
 
@@ -2208,14 +2209,14 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 		}
 	}
 
-	f->store_32(strings.size()); //string table size
+	f->store_32(strings.size()); // string table size
 	for (int i = 0; i < strings.size(); i++) {
-		//print_bl("saving string: "+strings[i]);
+		// print_bl("saving string: "+strings[i]);
 		save_unicode_string(strings[i]);
 	}
 
 	// save external resource table
-	f->store_32(external_resources.size()); //amount of external resources
+	f->store_32(external_resources.size()); // amount of external resources
 	Vector<RES> save_order;
 	save_order.resize(external_resources.size());
 
@@ -2231,7 +2232,7 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 		save_unicode_string(path);
 	}
 	// save internal resource table
-	f->store_32(saved_resources.size()); //amount of internal resources
+	f->store_32(saved_resources.size()); // amount of internal resources
 	Vector<uint64_t> ofs_pos;
 	Set<int> used_indices;
 
@@ -2242,7 +2243,7 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 
 			if (r->get_subindex() != 0) {
 				if (used_indices.has(r->get_subindex())) {
-					r->set_subindex(0); //repeated
+					r->set_subindex(0); // repeated
 				} else {
 					used_indices.insert(r->get_subindex());
 				}
@@ -2269,15 +2270,15 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 				r->set_path(p_path + "::" + itos(r->get_subindex()), true);
 			}
 		} else {
-			save_unicode_string(r->get_path()); //actual external
+			save_unicode_string(r->get_path()); // actual external
 		}
 		ofs_pos.push_back(f->get_pos());
-		f->store_64(0); //offset in 64 bits
+		f->store_64(0); // offset in 64 bits
 	}
 
 	Vector<uint64_t> ofs_table;
 	//	int saved_idx=0;
-	//now actually save the resources
+	// now actually save the resources
 
 	for (List<ResourceData>::Element *E = resources.front(); E; E = E->next()) {
 
@@ -2324,7 +2325,7 @@ Error ResourceFormatSaverBinaryInstance::save(const String &p_path, const RES &p
 		f->seek_end();
 	}
 
-	f->store_buffer((const uint8_t *)"RSRC", 4); //magic at end
+	f->store_buffer((const uint8_t *)"RSRC", 4); // magic at end
 
 	if (f->get_error() != OK && f->get_error() != ERR_FILE_EOF) {
 		f->close();
@@ -2345,7 +2346,7 @@ Error ResourceFormatSaverBinary::save(const String &p_path, const RES &p_resourc
 
 bool ResourceFormatSaverBinary::recognize(const RES &p_resource) const {
 
-	return true; //all recognized
+	return true; // all recognized
 }
 
 void ResourceFormatSaverBinary::get_recognized_extensions(const RES &p_resource, List<String> *p_extensions) const {

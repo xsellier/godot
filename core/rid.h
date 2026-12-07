@@ -166,7 +166,14 @@ public:
 		if (thread_safe) {
 			mutex->lock();
 		}
-		ERR_FAIL_COND(!owns(p_rid));
+
+		if (!owns(p_rid)) {
+			if (thread_safe) {
+				mutex->unlock();
+			}
+			ERR_FAIL_COND(!owns(p_rid));
+		}
+
 		id_map.erase(p_rid.get_id());
 
 		if (thread_safe) {

@@ -37,6 +37,7 @@
 #include "os/keyboard.h"
 #include "os/os.h"
 #include "print_string.h"
+#include "scene/gui/control.h"
 #include "scene/resources/dynamic_font.h"
 #include "scene/resources/material.h"
 #include "scene/resources/mesh.h"
@@ -1129,6 +1130,26 @@ void SceneTree::_update_root_rect() {
 	}
 }
 
+static void _redraw_after_font_oversampling_change(Node *p_node) {
+
+	CanvasItem *canvas_item = p_node->cast_to<CanvasItem>();
+
+	if (canvas_item) {
+		Control *control = canvas_item->cast_to<Control>();
+
+		if (control) {
+			// Font metrics changed: refresh caches, minimum size and drawing
+			control->notification(Control::NOTIFICATION_THEME_CHANGED);
+		} else {
+			canvas_item->update();
+		}
+	}
+
+	for (int i = 0; i < p_node->get_child_count(); i++) {
+		_redraw_after_font_oversampling_change(p_node->get_child(i));
+	}
+}
+
 void SceneTree::_update_font_oversampling(float p_ratio) {
 
 	if (!use_font_oversampling || !(p_ratio > 0.0))
@@ -1139,6 +1160,12 @@ void SceneTree::_update_font_oversampling(float p_ratio) {
 
 	DynamicFontAtSize::font_oversampling = p_ratio;
 	DynamicFont::update_oversampling();
+
+	// The glyph textures have been freed: every canvas item drawn with a dynamic font must be redrawn,
+	// not only the ones listening to the font "changed" signal, otherwise they show white rectangles.
+	if (root) {
+		_redraw_after_font_oversampling_change(root);
+	}
 }
 
 void SceneTree::set_screen_stretch(StretchMode p_mode, StretchAspect p_aspect, const Size2 p_minsize) {

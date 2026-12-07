@@ -98,6 +98,7 @@ class InputDefault : public Input {
 			}
 			connected = false;
 			last_hat = HAT_MASK_CENTER;
+			hat_current = 0;
 			filter = 0.01f;
 			mapping = -1;
 		}

@@ -105,42 +105,42 @@ bool Variant::booleanize(bool &r_valid) const {
 		_RETURN(-p_a._data.m_type);        \
 	};
 
-#define DEFAULT_OP_NUM_VEC(m_op, m_name, m_type)                                                             \
-	case m_name: {                                                                                           \
-		switch (p_b.type) {                                                                                  \
-			case BOOL: _RETURN(p_a._data.m_type m_op p_b._data._bool);                                       \
-			case INT: _RETURN(p_a._data.m_type m_op p_b._data._int);                                         \
-			case REAL: _RETURN(p_a._data.m_type m_op p_b._data._real);                                       \
-			case VECTOR2: _RETURN(p_a._data.m_type m_op *reinterpret_cast<const Vector2 *>(p_b._data._mem)); \
-			case VECTOR3: _RETURN(p_a._data.m_type m_op *reinterpret_cast<const Vector3 *>(p_b._data._mem)); \
-			default: {                                                                                       \
-			}                                                                                                \
-		}                                                                                                    \
-		r_valid = false;                                                                                     \
-		return;                                                                                              \
+#define DEFAULT_OP_NUM_VEC(m_op, m_name, m_type)                                                              \
+	case m_name: {                                                                                            \
+		switch (p_b.type) {                                                                                   \
+			case BOOL: _RETURN(p_a._data.m_type m_op p_b._data._bool);                                        \
+			case INT: _RETURN(p_a._data.m_type m_op p_b._data._int);                                          \
+			case REAL: _RETURN(p_a._data.m_type m_op p_b._data._real);                                        \
+			case VECTOR2: _RETURN(p_a._data.m_type m_op * reinterpret_cast<const Vector2 *>(p_b._data._mem)); \
+			case VECTOR3: _RETURN(p_a._data.m_type m_op * reinterpret_cast<const Vector3 *>(p_b._data._mem)); \
+			default: {                                                                                        \
+			}                                                                                                 \
+		}                                                                                                     \
+		r_valid = false;                                                                                      \
+		return;                                                                                               \
 	};
 
-#define DEFAULT_OP_STR(m_op, m_name, m_type)                                                                                                     \
-	case m_name: {                                                                                                                               \
-		switch (p_b.type) {                                                                                                                      \
-			case STRING: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op *reinterpret_cast<const String *>(p_b._data._mem));      \
-			case NODE_PATH: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op *reinterpret_cast<const NodePath *>(p_b._data._mem)); \
-			default: {                                                                                                                           \
-			}                                                                                                                                    \
-		}                                                                                                                                        \
-		r_valid = false;                                                                                                                         \
-		return;                                                                                                                                  \
+#define DEFAULT_OP_STR(m_op, m_name, m_type)                                                                                                      \
+	case m_name: {                                                                                                                                \
+		switch (p_b.type) {                                                                                                                       \
+			case STRING: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op * reinterpret_cast<const String *>(p_b._data._mem));      \
+			case NODE_PATH: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op * reinterpret_cast<const NodePath *>(p_b._data._mem)); \
+			default: {                                                                                                                            \
+			}                                                                                                                                     \
+		}                                                                                                                                         \
+		r_valid = false;                                                                                                                          \
+		return;                                                                                                                                   \
 	};
 
-#define DEFAULT_OP_LOCALMEM(m_op, m_name, m_type)                                                                                           \
-	case m_name: {                                                                                                                          \
-		switch (p_b.type) {                                                                                                                 \
-			case m_name: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op *reinterpret_cast<const m_type *>(p_b._data._mem)); \
-			default: {                                                                                                                      \
-			}                                                                                                                               \
-		}                                                                                                                                   \
-		r_valid = false;                                                                                                                    \
-		return;                                                                                                                             \
+#define DEFAULT_OP_LOCALMEM(m_op, m_name, m_type)                                                                                            \
+	case m_name: {                                                                                                                           \
+		switch (p_b.type) {                                                                                                                  \
+			case m_name: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op * reinterpret_cast<const m_type *>(p_b._data._mem)); \
+			default: {                                                                                                                       \
+			}                                                                                                                                \
+		}                                                                                                                                    \
+		r_valid = false;                                                                                                                     \
+		return;                                                                                                                              \
 	}
 
 #define DEFAULT_OP_LOCALMEM_NEG(m_name, m_type)                      \
@@ -148,18 +148,18 @@ bool Variant::booleanize(bool &r_valid) const {
 		_RETURN(-*reinterpret_cast<const m_type *>(p_a._data._mem)); \
 	}
 
-#define DEFAULT_OP_LOCALMEM_NUM(m_op, m_name, m_type)                                                                                       \
-	case m_name: {                                                                                                                          \
-		switch (p_b.type) {                                                                                                                 \
-			case m_name: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op *reinterpret_cast<const m_type *>(p_b._data._mem)); \
-			case BOOL: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op p_b._data._bool);                                     \
-			case INT: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op p_b._data._int);                                       \
-			case REAL: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op p_b._data._real);                                     \
-			default: {                                                                                                                      \
-			}                                                                                                                               \
-		}                                                                                                                                   \
-		r_valid = false;                                                                                                                    \
-		return;                                                                                                                             \
+#define DEFAULT_OP_LOCALMEM_NUM(m_op, m_name, m_type)                                                                                        \
+	case m_name: {                                                                                                                           \
+		switch (p_b.type) {                                                                                                                  \
+			case m_name: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op * reinterpret_cast<const m_type *>(p_b._data._mem)); \
+			case BOOL: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op p_b._data._bool);                                      \
+			case INT: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op p_b._data._int);                                        \
+			case REAL: _RETURN(*reinterpret_cast<const m_type *>(p_a._data._mem) m_op p_b._data._real);                                      \
+			default: {                                                                                                                       \
+			}                                                                                                                                \
+		}                                                                                                                                    \
+		r_valid = false;                                                                                                                     \
+		return;                                                                                                                              \
 	}
 
 #define DEFAULT_OP_PTR(m_op, m_name, m_sub)                             \
@@ -173,15 +173,15 @@ bool Variant::booleanize(bool &r_valid) const {
 		return;                                                         \
 	}
 
-#define DEFAULT_OP_PTRREF(m_op, m_name, m_sub)                            \
-	case m_name: {                                                        \
-		switch (p_b.type) {                                               \
-			case m_name: _RETURN(*p_a._data.m_sub m_op *p_b._data.m_sub); \
-			default: {                                                    \
-			}                                                             \
-		}                                                                 \
-		r_valid = false;                                                  \
-		return;                                                           \
+#define DEFAULT_OP_PTRREF(m_op, m_name, m_sub)                             \
+	case m_name: {                                                         \
+		switch (p_b.type) {                                                \
+			case m_name: _RETURN(*p_a._data.m_sub m_op * p_b._data.m_sub); \
+			default: {                                                     \
+			}                                                              \
+		}                                                                  \
+		r_valid = false;                                                   \
+		return;                                                            \
 	}
 
 #define DEFAULT_OP_ARRAY_EQ(m_name, m_type) \
@@ -244,16 +244,16 @@ void Variant::evaluate(const Operator &p_op, const Variant &p_a, const Variant &
 		case OP_EQUAL: {
 
 			if ((int(p_a.type) * int(p_b.type)) == 0) {
-				//null case is an exception, one of both is null
-				if (p_a.type == p_b.type) //null against null is true
+				// null case is an exception, one of both is null
+				if (p_a.type == p_b.type) // null against null is true
 					_RETURN(true);
-				//only against object is allowed
+				// only against object is allowed
 				if (p_a.type == Variant::OBJECT) {
 					_RETURN(p_a._get_obj().obj == NULL);
 				} else if (p_b.type == Variant::OBJECT) {
 					_RETURN(p_b._get_obj().obj == NULL);
 				}
-				//otherwise, always false
+				// otherwise, always false
 				_RETURN(false);
 			}
 
@@ -476,7 +476,7 @@ void Variant::evaluate(const Operator &p_op, const Variant &p_a, const Variant &
 				return;
 			_RETURN(res);
 		} break;
-		//mathematic
+		// mathematic
 		case OP_ADD: {
 			switch (p_a.type) {
 
@@ -827,7 +827,7 @@ void Variant::evaluate(const Operator &p_op, const Variant &p_a, const Variant &
 
 			_RETURN(p_a.operator String() + p_b.operator String());
 		} break;
-		//bitwise
+		// bitwise
 		case OP_SHIFT_LEFT: {
 			if (p_a.type == INT && p_b.type == INT)
 				_RETURN(p_a._data._int << p_b._data._int);
@@ -879,7 +879,7 @@ void Variant::evaluate(const Operator &p_op, const Variant &p_a, const Variant &
 			return;
 
 		} break;
-		//logic
+		// logic
 		case OP_AND: {
 			bool l = p_a.booleanize(r_valid);
 			if (!r_valid)
@@ -1004,7 +1004,7 @@ Variant Variant::get_named(const StringName &p_index, bool *r_valid) const {
 	} break;
 
 #define DEFAULT_OP_DVECTOR_SET(m_name, dv_type, skip_cond) \
-	DEFAULT_OP_ARRAY_CMD(m_name, DVector<dv_type>, if (skip_cond) return;, arr->set(index, p_value); return )
+	DEFAULT_OP_ARRAY_CMD(m_name, DVector<dv_type>, if (skip_cond) return;, arr->set(index, p_value); return)
 
 #define DEFAULT_OP_DVECTOR_GET(m_name, dv_type) \
 	DEFAULT_OP_ARRAY_CMD(m_name, const DVector<dv_type>, ;, return arr->get(index))
@@ -1077,7 +1077,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 					return;
 				}
 			} else if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				Vector2 *v = reinterpret_cast<Vector2 *>(_data._mem);
@@ -1099,7 +1099,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 				return;
 
 			if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				Rect2 *v = reinterpret_cast<Rect2 *>(_data._mem);
@@ -1138,7 +1138,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 				}
 			} else if (p_index.get_type() == Variant::STRING && p_value.get_type() == Variant::VECTOR2) {
 
-				//scalar name
+				// scalar name
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				Matrix32 *v = _data._matrix32;
 				if (*str == "x") {
@@ -1163,7 +1163,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 				return;
 
 			if (p_index.get_type() == Variant::INT || p_index.get_type() == Variant::REAL) {
-				//scalar index
+				// scalar index
 				int idx = p_index;
 				if (idx < 0)
 					idx += 3;
@@ -1176,7 +1176,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 				}
 			} else if (p_index.get_type() == Variant::STRING) {
 
-				//scalar name
+				// scalar name
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				Vector3 *v = reinterpret_cast<Vector3 *>(_data._mem);
 				if (*str == "x") {
@@ -1198,7 +1198,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 		case PLANE: {
 
 			if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				Plane *v = reinterpret_cast<Plane *>(_data._mem);
 				if (*str == "x") {
@@ -1272,7 +1272,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 				return;
 
 			if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				AABB *v = _data._aabb;
@@ -1290,7 +1290,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 					return;
 				}
 			}
-		} break; //sorry naming convention fail :( not like it's used often // 10
+		} break; // sorry naming convention fail :( not like it's used often // 10
 		case MATRIX3: {
 
 			if (p_value.type != Variant::VECTOR3)
@@ -1450,7 +1450,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 		case OBJECT: {
 
 			Object *obj = _get_obj().obj;
-			//only if debugging!
+			// only if debugging!
 
 			if (obj) {
 #ifdef DEBUG_ENABLED
@@ -1488,7 +1488,7 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 
 				int type = p_value;
 				if (type < 0 || type >= InputEvent::TYPE_MAX)
-					return; //fail
+					return; // fail
 				valid = true;
 				ie.type = InputEvent::Type(type);
 				return;
@@ -1859,10 +1859,10 @@ void Variant::set(const Variant &p_index, const Variant &p_value, bool *r_valid)
 
 			Dictionary *dic = reinterpret_cast<Dictionary *>(_data._mem);
 			dic->operator[](p_index) = p_value;
-			valid = true; //always valid, i guess? should this really be ok?
+			valid = true; // always valid, i guess? should this really be ok?
 			return;
 		} break; // 20
-			DEFAULT_OP_ARRAY_CMD(ARRAY, Array, ;, (*arr)[index] = p_value; return )
+			DEFAULT_OP_ARRAY_CMD(ARRAY, Array, ;, (*arr)[index] = p_value; return)
 			DEFAULT_OP_DVECTOR_SET(RAW_ARRAY, uint8_t, p_value.type != Variant::REAL && p_value.type != Variant::INT)
 			DEFAULT_OP_DVECTOR_SET(INT_ARRAY, int, p_value.type != Variant::REAL && p_value.type != Variant::INT)
 			DEFAULT_OP_DVECTOR_SET(REAL_ARRAY, real_t, p_value.type != Variant::REAL && p_value.type != Variant::INT)
@@ -1898,7 +1898,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 		case STRING: {
 
 			if (p_index.get_type() == Variant::INT || p_index.get_type() == Variant::REAL) {
-				//string index
+				// string index
 
 				int idx = p_index;
 				const String *str = reinterpret_cast<const String *>(_data._mem);
@@ -1926,7 +1926,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 					return (*v)[idx];
 				}
 			} else if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				const Vector2 *v = reinterpret_cast<const Vector2 *>(_data._mem);
@@ -1943,7 +1943,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 		case RECT2: {
 
 			if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				const Rect2 *v = reinterpret_cast<const Rect2 *>(_data._mem);
@@ -1962,7 +1962,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 		case VECTOR3: {
 
 			if (p_index.get_type() == Variant::INT || p_index.get_type() == Variant::REAL) {
-				//scalar index
+				// scalar index
 				int idx = p_index;
 				if (idx < 0)
 					idx += 3;
@@ -1974,7 +1974,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 				}
 			} else if (p_index.get_type() == Variant::STRING) {
 
-				//scalar name
+				// scalar name
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				const Vector3 *v = reinterpret_cast<const Vector3 *>(_data._mem);
 				if (*str == "x") {
@@ -2006,7 +2006,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 				}
 			} else if (p_index.get_type() == Variant::STRING) {
 
-				//scalar name
+				// scalar name
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				const Matrix32 *v = _data._matrix32;
 				if (*str == "x") {
@@ -2025,7 +2025,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 		case PLANE: {
 
 			if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				const Plane *v = reinterpret_cast<const Plane *>(_data._mem);
 				if (*str == "x") {
@@ -2072,7 +2072,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 		case _AABB: {
 
 			if (p_index.get_type() == Variant::STRING) {
-				//scalar name
+				// scalar name
 
 				const String *str = reinterpret_cast<const String *>(p_index._data._mem);
 				const AABB *v = _data._aabb;
@@ -2087,7 +2087,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 					return v->size + v->pos;
 				}
 			}
-		} break; //sorry naming convention fail :( not like it's used often // 10
+		} break; // sorry naming convention fail :( not like it's used often // 10
 		case MATRIX3: {
 
 			if (p_index.get_type() == Variant::INT || p_index.get_type() == Variant::REAL) {
@@ -2213,7 +2213,7 @@ Variant Variant::get(const Variant &p_index, bool *r_valid) const {
 
 #ifdef DEBUG_ENABLED
 				if (ScriptDebugger::get_singleton() && _get_obj().ref.is_null()) {
-					//only if debugging!
+					// only if debugging!
 					if (!ObjectDB::instance_validate(obj)) {
 						valid = false;
 						return "Attempted get on stray pointer.";
@@ -2491,7 +2491,7 @@ bool Variant::in(const Variant &p_index, bool *r_valid) const {
 		case STRING: {
 
 			if (p_index.get_type() == Variant::STRING) {
-				//string index
+				// string index
 				String idx = p_index;
 				const String *str = reinterpret_cast<const String *>(_data._mem);
 
@@ -2506,7 +2506,7 @@ bool Variant::in(const Variant &p_index, bool *r_valid) const {
 				bool valid = false;
 #ifdef DEBUG_ENABLED
 				if (ScriptDebugger::get_singleton() && _get_obj().ref.is_null()) {
-					//only if debugging!
+					// only if debugging!
 					if (!ObjectDB::instance_validate(obj)) {
 						if (r_valid) {
 							*r_valid = false;
@@ -2622,7 +2622,7 @@ bool Variant::in(const Variant &p_index, bool *r_valid) const {
 				return false;
 			}
 
-		} break; //25
+		} break; // 25
 		case VECTOR2_ARRAY: {
 			if (p_index.get_type() == Variant::VECTOR2) {
 
@@ -2742,7 +2742,7 @@ void Variant::get_property_list(List<PropertyInfo> *p_list) const {
 			p_list->push_back(PropertyInfo(Variant::VECTOR3, "pos"));
 			p_list->push_back(PropertyInfo(Variant::VECTOR3, "size"));
 			p_list->push_back(PropertyInfo(Variant::VECTOR3, "end"));
-		} break; //sorry naming convention fail :( not like it's used often // 10
+		} break; // sorry naming convention fail :( not like it's used often // 10
 		case MATRIX3: {
 
 			p_list->push_back(PropertyInfo(Variant::VECTOR3, "x"));
@@ -2782,7 +2782,7 @@ void Variant::get_property_list(List<PropertyInfo> *p_list) const {
 			if (obj) {
 #ifdef DEBUG_ENABLED
 				if (ScriptDebugger::get_singleton() && _get_obj().ref.is_null()) {
-					//only if debugging!
+					// only if debugging!
 					if (!ObjectDB::instance_validate(obj)) {
 						WARN_PRINT("Attempted get_property list on stray pointer.");
 						return;
@@ -2901,7 +2901,7 @@ void Variant::get_property_list(List<PropertyInfo> *p_list) const {
 		case VECTOR3_ARRAY:
 		case COLOR_ARRAY: {
 
-			//nothing
+			// nothing
 		} break;
 		default: {
 		}
@@ -3221,7 +3221,7 @@ Variant Variant::iter_get(const Variant &r_iter, bool &r_valid) const {
 				return Variant();
 			}
 
-			//r_iter=ref[0];
+			// r_iter=ref[0];
 
 			return ret;
 		} break;
@@ -3233,7 +3233,7 @@ Variant Variant::iter_get(const Variant &r_iter, bool &r_valid) const {
 		} break;
 		case DICTIONARY: {
 
-			return r_iter; //iterator is the same as the key
+			return r_iter; // iterator is the same as the key
 
 		} break;
 		case ARRAY: {
@@ -3356,7 +3356,7 @@ void Variant::blend(const Variant &a, const Variant &b, float c, Variant &r_dst)
 		case INT: {
 			int64_t va = a._data._int;
 			int64_t vb = b._data._int;
-			r_dst = int(va + vb * c + 0.5);
+			r_dst = int64_t(va + vb * c + 0.5);
 		}
 			return;
 		case REAL: {
@@ -3417,7 +3417,7 @@ void Variant::interpolate(const Variant &a, const Variant &b, float c, Variant &
 
 	if (a.type != b.type) {
 		if (a.is_num() && b.is_num()) {
-			//not as efficient but..
+			// not as efficient but..
 			real_t va = a;
 			real_t vb = b;
 			r_dst = (1.0 - c) * va + vb * c;
@@ -3441,7 +3441,7 @@ void Variant::interpolate(const Variant &a, const Variant &b, float c, Variant &
 		case INT: {
 			int64_t va = a._data._int;
 			int64_t vb = b._data._int;
-			r_dst = int((1.0 - c) * va + vb * c);
+			r_dst = int64_t((1.0 - c) * va + vb * c);
 		}
 			return;
 		case REAL: {
@@ -3451,7 +3451,7 @@ void Variant::interpolate(const Variant &a, const Variant &b, float c, Variant &
 		}
 			return;
 		case STRING: {
-			//this is pretty funny and bizarre, but artists like to use it for typewritter effects
+			// this is pretty funny and bizarre, but artists like to use it for typewritter effects
 			String sa = *reinterpret_cast<const String *>(a._data._mem);
 			String sb = *reinterpret_cast<const String *>(b._data._mem);
 			String dst;

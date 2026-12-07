@@ -2232,8 +2232,9 @@ void OS_Windows::set_custom_mouse_cursor(const RES &p_cursor, CursorShape p_shap
 		iconinfo.hbmMask = hAndMask;
 		iconinfo.hbmColor = hXorMask;
 
-		if (cursors[p_shape])
-			DestroyIcon(cursors[p_shape]);
+		// Create and select the new cursor before destroying the old one: destroying the cursor
+		// currently on screen makes it vanish until the next SetCursor (seen as a blinking pointer)
+		HCURSOR previous_cursor = cursors[p_shape];
 
 		cursors[p_shape] = CreateIconIndirect(&iconinfo);
 
@@ -2242,6 +2243,9 @@ void OS_Windows::set_custom_mouse_cursor(const RES &p_cursor, CursorShape p_shap
 				SetCursor(cursors[p_shape]);
 			}
 		}
+
+		if (previous_cursor)
+			DestroyIcon(previous_cursor);
 
 		if (hAndMask != NULL) {
 			DeleteObject(hAndMask);
@@ -2254,15 +2258,16 @@ void OS_Windows::set_custom_mouse_cursor(const RES &p_cursor, CursorShape p_shap
 		memfree(buffer);
 		DeleteObject(bitmap);
 	} else {
-		// Reset to default system cursor
-		if (cursors[p_shape]) {
-			DestroyIcon(cursors[p_shape]);
-			cursors[p_shape] = NULL;
-		}
+		// Reset to default system cursor, select it before destroying the custom one
+		HCURSOR previous_cursor = cursors[p_shape];
+		cursors[p_shape] = NULL;
 
 		CursorShape c = cursor_shape;
 		cursor_shape = CURSOR_MAX;
 		set_cursor_shape(c);
+
+		if (previous_cursor)
+			DestroyIcon(previous_cursor);
 	}
 }
 

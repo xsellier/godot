@@ -38,6 +38,7 @@ void Label::set_autowrap(bool p_autowrap) {
 	autowrap = p_autowrap;
 	word_cache_dirty = true;
 	update();
+	minimum_size_changed();
 }
 bool Label::has_autowrap() const {
 
@@ -49,6 +50,7 @@ void Label::set_uppercase(bool p_uppercase) {
 	uppercase = p_uppercase;
 	word_cache_dirty = true;
 	update();
+	minimum_size_changed();
 }
 bool Label::is_uppercase() const {
 
@@ -64,9 +66,8 @@ void Label::_notification(int p_what) {
 
 	if (p_what == NOTIFICATION_DRAW) {
 
-		if (clip) {
-			VisualServer::get_singleton()->canvas_item_set_clip(get_canvas_item(), true);
-		}
+		// also when clip_text was turned off, the canvas item keeps its last clip state
+		VisualServer::get_singleton()->canvas_item_set_clip(get_canvas_item(), clip);
 
 		if (word_cache_dirty) {
 			regenerate_word_cache();
@@ -96,8 +97,10 @@ void Label::_notification(int p_what) {
 
 		int vbegin = 0, vsep = 0;
 
-		if (lines_visible > line_count) {
-			lines_visible = line_count;
+		// only the lines after lines_skipped can be shown
+		int lines_left = MAX(line_count - lines_skipped, 0);
+		if (lines_visible > lines_left) {
+			lines_visible = lines_left;
 		}
 
 		if (max_lines_visible >= 0 && lines_visible > max_lines_visible) {
@@ -109,7 +112,7 @@ void Label::_notification(int p_what) {
 			switch (valign) {
 
 				case VALIGN_TOP: {
-					//nothing
+					// nothing
 				} break;
 				case VALIGN_CENTER: {
 					vbegin = (size.y - (lines_visible * font_h - line_spacing)) / 2;
@@ -156,7 +159,7 @@ void Label::_notification(int p_what) {
 			/* handle lines normally */
 
 			if (wc->char_pos < 0) {
-				//empty line
+				// empty line
 				wc = wc->next;
 				line++;
 				continue;
@@ -165,11 +168,11 @@ void Label::_notification(int p_what) {
 			WordCache *from = wc;
 			WordCache *to = wc;
 
-			int taken = 0;
+			float taken = 0;
 			int spaces = 0;
 			while (to && to->char_pos >= 0) {
 
-				taken += to->pixel_width;
+				taken += to->draw_width;
 				if (to != from && to->space_count) {
 					spaces += to->space_count;
 				}
@@ -189,7 +192,7 @@ void Label::_notification(int p_what) {
 				} break;
 				case ALIGN_CENTER: {
 
-					x_ofs = int(size.width - (taken + spaces * space_w)) / 2;
+					x_ofs = int((size.width - (taken + spaces * space_w)) / 2);
 
 				} break;
 				case ALIGN_RIGHT: {
@@ -200,7 +203,7 @@ void Label::_notification(int p_what) {
 			}
 
 			float y_ofs = (line - lines_skipped) * font_h + font->get_ascent();
-			y_ofs += vbegin + line * vsep;
+			y_ofs += vbegin + (line - lines_skipped) * vsep;
 
 			while (from != to) {
 
@@ -216,13 +219,13 @@ void Label::_notification(int p_what) {
 					x_ofs += space_w * from->space_count;
 					if (can_fill && align == ALIGN_FILL && spaces) {
 
-						x_ofs += int((size.width - (taken + space_w * spaces)) / spaces);
+						x_ofs += (size.width - (taken + space_w * spaces)) / spaces;
 					}
 				}
 
 				if (font_color_shadow.a > 0) {
 
-					int chars_total_shadow = chars_total; //save chars drawn
+					int chars_total_shadow = chars_total; // save chars drawn
 					float x_ofs_shadow = x_ofs;
 					for (int i = 0; i < from->word_len; i++) {
 
@@ -271,6 +274,8 @@ void Label::_notification(int p_what) {
 
 		word_cache_dirty = true;
 		update();
+		// another font (or font size) changes the minimum size
+		minimum_size_changed();
 	}
 	if (p_what == NOTIFICATION_RESIZED) {
 
@@ -280,9 +285,14 @@ void Label::_notification(int p_what) {
 
 Size2 Label::get_minimum_size() const {
 
-	if (autowrap)
+	if (autowrap) {
+		// Compute the wrapped height now so containers get it before drawing.
+		// Skipped while the label has no width yet, every character would be on its own line.
+		if (word_cache_dirty && get_size().width > 0)
+			const_cast<Label *>(this)->regenerate_word_cache();
+
 		return Size2(1, clip ? 1 : minsize.height);
-	else {
+	} else {
 
 		// don't want to mutable everything
 		if (word_cache_dirty)
@@ -317,7 +327,12 @@ int Label::get_longest_line_width() const {
 			}
 		} else {
 
-			int char_width = Math::ceil(font->get_char_size(current, text[i + 1]).width);
+			// same next character as when drawing (uppercase too)
+			CharType next = text[i + 1];
+			if (uppercase)
+				next = String::char_uppercase(next);
+
+			int char_width = Math::ceil(font->get_char_size(current, next).width);
 			line_width += char_width;
 		}
 	}
@@ -340,12 +355,17 @@ int Label::get_line_count() const {
 
 int Label::get_visible_line_count() const {
 
+	if (word_cache_dirty)
+		const_cast<Label *>(this)->regenerate_word_cache();
+
 	int line_spacing = get_constant("line_spacing");
 	int font_h = get_font("font")->get_height() + line_spacing;
 	int lines_visible = (get_size().y + line_spacing) / font_h;
 
-	if (lines_visible > line_count)
-		lines_visible = line_count;
+	// same rule as when drawing
+	int lines_left = MAX(line_count - lines_skipped, 0);
+	if (lines_visible > lines_left)
+		lines_visible = lines_left;
 
 	if (max_lines_visible >= 0 && lines_visible > max_lines_visible)
 		lines_visible = max_lines_visible;
@@ -366,6 +386,7 @@ void Label::regenerate_word_cache() {
 	Ref<Font> font = get_font("font");
 
 	int current_word_size = 0;
+	float current_word_draw = 0;
 	int word_pos = 0;
 	int line_width = 0;
 	int space_count = 0;
@@ -380,7 +401,7 @@ void Label::regenerate_word_cache() {
 
 	for (int i = 0; i < text.size() + 1; i++) {
 
-		CharType current = i < text.length() ? text[i] : L' '; //always a space at the end, so the algo works
+		CharType current = i < text.length() ? text[i] : L' '; // always a space at the end, so the algo works
 
 		if (uppercase)
 			current = String::char_uppercase(current);
@@ -389,9 +410,10 @@ void Label::regenerate_word_cache() {
 		// if your language is not well supported, consider helping improve
 		// the unicode support in Godot.
 		bool separatable = (current >= 0x2E08 && current <= 0xFAFF) || (current >= 0xFE30 && current <= 0xFE4F);
-		//current>=33 && (current < 65||current >90) && (current<97||current>122) && (current<48||current>57);
+		// current>=33 && (current < 65||current >90) && (current<97||current>122) && (current<48||current>57);
 		bool insert_newline = false;
 		int char_width = 0;
+		float char_draw = 0;
 
 		if (current < 33) {
 
@@ -405,10 +427,12 @@ void Label::regenerate_word_cache() {
 				last = wc;
 
 				wc->pixel_width = current_word_size;
+				wc->draw_width = current_word_draw;
 				wc->char_pos = word_pos;
 				wc->word_len = i - word_pos;
 				wc->space_count = space_count;
 				current_word_size = 0;
+				current_word_draw = 0;
 				space_count = 0;
 			}
 
@@ -433,9 +457,16 @@ void Label::regenerate_word_cache() {
 				word_pos = i;
 			}
 
+			// same next character as when drawing (uppercase too)
+			CharType next = text[i + 1];
+			if (uppercase)
+				next = String::char_uppercase(next);
+
 			// ceiling to ensure autowrapping does not cut text
-			char_width = Math::ceil(font->get_char_size(current, text[i + 1]).width);
+			char_draw = font->get_char_size(current, next).width;
+			char_width = Math::ceil(char_draw);
 			current_word_size += char_width;
+			current_word_draw += char_draw;
 			line_width += char_width;
 			total_char_cache++;
 
@@ -457,10 +488,12 @@ void Label::regenerate_word_cache() {
 					last = wc;
 
 					wc->pixel_width = current_word_size - char_width;
+					wc->draw_width = current_word_draw - char_draw;
 					wc->char_pos = word_pos;
 					wc->word_len = i - word_pos;
 					wc->space_count = space_count;
 					current_word_size = char_width;
+					current_word_draw = char_draw;
 					word_pos = i;
 				}
 			}
@@ -535,6 +568,8 @@ void Label::set_text(const String &p_string) {
 	if (percent_visible < 1)
 		visible_chars = get_total_character_count() * percent_visible;
 	update();
+	// Deferred and only emitted when the size really changes (see Control::_update_minimum_size)
+	minimum_size_changed();
 }
 
 void Label::set_clip_text(bool p_clip) {
@@ -557,7 +592,10 @@ String Label::get_text() const {
 void Label::set_visible_characters(int p_amount) {
 
 	visible_chars = p_amount;
-	if (get_total_character_count() > 0) {
+	if (p_amount < 0) {
+		// -1 shows everything, set_text() must not hide characters afterwards
+		percent_visible = 1;
+	} else if (get_total_character_count() > 0) {
 		percent_visible = (float)p_amount / (float)total_char_cache;
 	}
 	update();
@@ -602,7 +640,9 @@ int Label::get_lines_skipped() const {
 void Label::set_max_lines_visible(int p_lines) {
 
 	max_lines_visible = p_lines;
+	word_cache_dirty = true; // the minimum height depends on it
 	update();
+	minimum_size_changed();
 }
 
 int Label::get_max_lines_visible() const {
@@ -683,8 +723,8 @@ Label::Label(const String &p_text) {
 	percent_visible = 1;
 	lines_skipped = 0;
 	max_lines_visible = -1;
-	set_text(p_text);
 	uppercase = false;
+	set_text(p_text);
 }
 
 Label::~Label() {

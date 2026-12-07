@@ -47,10 +47,10 @@ Array RangeIterator::to_array() {
 	}
 
 	Array arr(true);
-	if (current >= stop && step > 0) {
+	if (start >= stop && step > 0) {
 		return arr;
 	}
-	if (current <= stop && step < 0) {
+	if (start <= stop && step < 0) {
 		return arr;
 	}
 
@@ -58,21 +58,21 @@ Array RangeIterator::to_array() {
 	int count = 0;
 
 	if (step > 0) {
-		count = ((stop - current - 1) / step) + 1;
+		count = ((stop - start - 1) / step) + 1;
 	} else {
-		count = ((current - stop - 1) / -step) + 1;
+		count = ((start - stop - 1) / -step) + 1;
 	}
 
 	arr.resize(count);
 
 	if (step > 0) {
 		int idx = 0;
-		for (int i = current; i < stop; i += step) {
+		for (int i = start; i < stop; i += step) {
 			arr[idx++] = i;
 		}
 	} else {
 		int idx = 0;
-		for (int i = current; i > stop; i += step) {
+		for (int i = start; i > stop; i += step) {
 			arr[idx++] = i;
 		}
 	}
@@ -82,6 +82,7 @@ Array RangeIterator::to_array() {
 
 void RangeIterator::set_range(int stop) {
 
+	this->start = 0;
 	this->current = 0;
 	this->stop = stop;
 	this->step = default_step(0, stop);
@@ -89,6 +90,7 @@ void RangeIterator::set_range(int stop) {
 
 void RangeIterator::set_range(int start, int stop) {
 
+	this->start = start;
 	this->current = start;
 	this->stop = stop;
 	this->step = default_step(start, stop);
@@ -101,6 +103,7 @@ void RangeIterator::set_range(int start, int stop, int step) {
 		ERR_FAIL();
 	}
 
+	this->start = start;
 	this->current = start;
 	this->stop = stop;
 	this->step = step;
@@ -138,6 +141,7 @@ Ref<RangeIterator> RangeIterator::_set_range(Variant arg1, Variant arg2, Variant
 
 RangeIterator::RangeIterator() {
 
+	start = 0;
 	current = 0;
 	stop = 0;
 	step = 0;

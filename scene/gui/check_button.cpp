@@ -33,6 +33,15 @@
 #include "print_string.h"
 #include "servers/visual_server.h"
 
+float CheckButton::_get_icon_scale(const Size2 &p_icon_size, float p_available_width) const {
+
+	if (p_icon_size.width <= 0 || p_icon_size.height <= 0)
+		return 0.0;
+
+	// The switch is wider than tall: it must fit both the height of the button and the right margin
+	return MAX(0, MIN(1.0, MIN(get_size().height / p_icon_size.height, p_available_width / p_icon_size.width)));
+}
+
 void CheckButton::_notification(int p_what) {
 
 	if (p_what == NOTIFICATION_DRAW) {
@@ -41,13 +50,13 @@ void CheckButton::_notification(int p_what) {
 
 		Ref<Texture> on_texture = Control::get_icon("on");
 		Ref<Texture> off_texture = Control::get_icon("off");
-		float style_maximum_size = get_stylebox("normal")->get_margin(MARGIN_LEFT);
+		float style_maximum_size = get_stylebox("normal")->get_margin(MARGIN_RIGHT);
 
 		Vector2 offset;
 
 		if (is_pressed()) {
 			Size2 icon_size = on_texture->get_size();
-			float icon_scale = MIN(1.0, MIN(get_size().height, style_maximum_size) / icon_size.height);
+			float icon_scale = _get_icon_scale(icon_size, style_maximum_size);
 
 			offset.x = get_size().width - on_texture->get_width() * icon_scale;
 			offset.y = int((get_size().height - on_texture->get_height() * icon_scale) / 2);
@@ -56,7 +65,7 @@ void CheckButton::_notification(int p_what) {
 
 		} else {
 			Size2 icon_size = off_texture->get_size();
-			float icon_scale = MIN(1.0, MIN(get_size().height, style_maximum_size) / icon_size.height);
+			float icon_scale = _get_icon_scale(icon_size, style_maximum_size);
 
 			offset.x = get_size().width - off_texture->get_width() * icon_scale;
 			offset.y = int((get_size().height - off_texture->get_height() * icon_scale) / 2);

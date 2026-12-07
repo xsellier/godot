@@ -71,6 +71,8 @@ class SceneTreeDock : public VBoxContainer {
 		TOOL_MULTI_EDIT,
 		TOOL_ERASE,
 		TOOL_COPY_NODE_PATH,
+		TOOL_COPY,
+		TOOL_PASTE,
 		TOOL_BUTTON_MAX
 	};
 
@@ -90,8 +92,8 @@ class SceneTreeDock : public VBoxContainer {
 	EditorData *editor_data;
 	EditorSelection *editor_selection;
 
-	//GroupsEditor *groups_editor;
-	//ConnectionsDialog *connect_dialog;
+	// GroupsEditor *groups_editor;
+	// ConnectionsDialog *connect_dialog;
 	ScriptCreateDialog *script_create_dialog;
 	AcceptDialog *accept;
 	ConfirmationDialog *delete_dialog;
@@ -114,6 +116,21 @@ class SceneTreeDock : public VBoxContainer {
 	EditorNode *editor;
 
 	Node *_duplicate(Node *p_node, Map<Node *, Node *> &duplimap);
+
+	// Node clipboard (copy / paste between scenes)
+	List<Node *> node_clipboard;
+	String node_clipboard_source_path;
+	ObjectID node_clipboard_source_scene;
+
+	Node *_duplicate_branch(Node *p_node, Node *p_scene_owner, bool p_keep_instance, Map<Node *, Node *> &r_duplimap);
+	void _duplicate_branch_connections(const Map<Node *, Node *> &p_duplimap);
+	void _clear_node_clipboard();
+	void _copy_nodes();
+	void _paste_nodes();
+	bool _clipboard_has_instance_of(const String &p_path) const;
+	bool _is_clipboard_local_resource(const RES &p_resource) const;
+	RES _get_local_resource_copy(const RES &p_resource, Map<RES, RES> &r_remap);
+	void _make_resources_local(Object *p_object, Map<RES, RES> &r_remap);
 	void _node_reparent(NodePath p_path, bool p_keep_global_xform);
 	void _do_reparent(Node *p_new_parent, int p_position_in_parent, Vector<Node *> p_nodes, bool p_keep_global_xform);
 
@@ -177,6 +194,7 @@ public:
 
 	void open_script_dialog(Node *p_for_node);
 	SceneTreeDock(EditorNode *p_editor, Node *p_scene_root, EditorSelection *p_editor_selection, EditorData &p_editor_data);
+	~SceneTreeDock();
 };
 
 #endif // SCENE_TREE_DOCK_H

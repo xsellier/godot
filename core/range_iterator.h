@@ -40,11 +40,14 @@ protected:
 	static void _bind_methods();
 
 private:
-	int current;
+	int start;
+	mutable int current;
 	int stop;
 	int step;
 
 	_ALWAYS_INLINE_ bool _iter_init(Variant arg) const {
+		// restart from the beginning, so the same range can be iterated more than once
+		current = start;
 		return !is_finished();
 	}
 
@@ -60,6 +63,7 @@ private:
 public:
 	// Shared range() rules, also used by the GDScript VM for 'for x in range(...)' loops.
 	// Step used when range() is called with 1 or 2 arguments.
+	// City Game Studio fork: range(5, 2) and range(-3) count down (5, 4, 3 and 0, -1, -2)
 	static _ALWAYS_INLINE_ int64_t default_step(int64_t p_from, int64_t p_to) {
 		return (p_to > p_from) ? 1 : -1;
 	}

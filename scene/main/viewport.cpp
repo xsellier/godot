@@ -33,7 +33,7 @@
 #include "os/os.h"
 #include "scene/3d/spatial.h"
 #include "servers/physics_2d_server.h"
-//#include "scene/3d/camera.h"
+// #include "scene/3d/camera.h"
 
 #include "scene/3d/camera.h"
 #include "scene/3d/collision_object.h"
@@ -107,14 +107,14 @@ class TooltipPanel : public Panel {
 
 	OBJ_TYPE(TooltipPanel, Panel)
 public:
-	TooltipPanel(){};
+	TooltipPanel() {};
 };
 
 class TooltipLabel : public Label {
 
 	OBJ_TYPE(TooltipLabel, Label)
 public:
-	TooltipLabel(){};
+	TooltipLabel() {};
 };
 
 Viewport::GUI::GUI() {
@@ -330,11 +330,11 @@ void Viewport::_notification(int p_what) {
 
 			add_to_group("_viewports");
 			if (get_tree()->is_debugging_collisions_hint()) {
-				//2D
+				// 2D
 				Physics2DServer::get_singleton()->space_set_debug_contacts(find_world_2d()->get_space(), get_tree()->get_collision_debug_contact_count());
 				contact_2d_debug = VisualServer::get_singleton()->canvas_item_create();
 				VisualServer::get_singleton()->canvas_item_set_parent(contact_2d_debug, find_world_2d()->get_canvas());
-				//3D
+				// 3D
 				PhysicsServer::get_singleton()->space_set_debug_contacts(find_world()->get_space(), get_tree()->get_collision_debug_contact_count());
 				contact_3d_debug_multimesh = VisualServer::get_singleton()->multimesh_create();
 				VisualServer::get_singleton()->multimesh_set_instance_count(contact_3d_debug_multimesh, get_tree()->get_collision_debug_contact_count());
@@ -365,7 +365,7 @@ void Viewport::_notification(int p_what) {
 			}
 
 			if (cameras.size() && !camera) {
-				//there are cameras but no current camera, pick first in tree and make it current
+				// there are cameras but no current camera, pick first in tree and make it current
 				Camera *first = NULL;
 				for (Set<Camera *>::Element *E = cameras.front(); E; E = E->next()) {
 
@@ -495,7 +495,7 @@ void Viewport::_notification(int p_what) {
 					}
 
 					if (ss2d) {
-						//send to 2D
+						// send to 2D
 
 						uint64_t frame = get_tree()->get_frame();
 
@@ -567,12 +567,12 @@ void Viewport::_notification(int p_what) {
 					}
 
 					if (captured) {
-						//none
+						// none
 					} else if (pos == last_pos) {
 
 						if (last_id) {
 							if (ObjectDB::get_instance(last_id)) {
-								//good, exists
+								// good, exists
 								last_object->_input_event(camera, ev, result.position, result.normal, result.shape);
 								if (last_object->get_capture_input_on_drag() && ev.type == InputEvent::MOUSE_BUTTON && ev.mouse_button.button_index == 1 && ev.mouse_button.pressed) {
 									physics_object_capture = last_id;
@@ -621,7 +621,7 @@ void Viewport::_notification(int p_what) {
 
 				if (!motion_tested && camera && physics_last_mousepos != Vector2(1e20, 1e20)) {
 
-					//test anyway for mouseenter/exit because objects might move
+					// test anyway for mouseenter/exit because objects might move
 					Vector3 from = camera->project_ray_origin(physics_last_mousepos);
 					Vector3 dir = camera->project_ray_normal(physics_last_mousepos);
 
@@ -961,7 +961,7 @@ void Viewport::_propagate_enter_world(Node *p_node) {
 
 	if (p_node != this) {
 
-		if (!p_node->is_inside_tree()) //may not have entered scene yet
+		if (!p_node->is_inside_tree()) // may not have entered scene yet
 			return;
 
 		Spatial *s = p_node->cast_to<Spatial>();
@@ -999,7 +999,7 @@ void Viewport::_propagate_exit_world(Node *p_node) {
 
 	if (p_node != this) {
 
-		if (!p_node->is_inside_tree()) //may have exited scene already
+		if (!p_node->is_inside_tree()) // may have exited scene already
 			return;
 
 		Spatial *s = p_node->cast_to<Spatial>();
@@ -1045,7 +1045,7 @@ void Viewport::set_world(const Ref<World> &p_world) {
 		camera->notification(Camera::NOTIFICATION_BECAME_CURRENT);
 #endif
 
-	//propagate exit
+	// propagate exit
 
 	if (is_inside_tree()) {
 		VisualServer::get_singleton()->viewport_set_scenario(viewport, find_world()->get_scenario());
@@ -1174,7 +1174,7 @@ Viewport::RenderTargetUpdateMode Viewport::get_render_target_update_mode() const
 
 	return render_target_update_mode;
 }
-//RID get_render_target_texture() const;
+// RID get_render_target_texture() const;
 
 void Viewport::queue_screen_capture() {
 
@@ -1214,7 +1214,7 @@ bool Viewport::get_render_target_clear_on_new_frame() const {
 
 void Viewport::render_target_clear() {
 
-	//render_target_clear=true;
+	// render_target_clear=true;
 	VisualServer::get_singleton()->viewport_render_target_clear(viewport);
 }
 
@@ -1233,13 +1233,13 @@ bool Viewport::get_render_target_filter() const {
 
 void Viewport::set_render_target_gen_mipmaps(bool p_enable) {
 
-	//render_target_texture->set_flags(p_enable?int(Texture::FLAG_FILTER):int(0));
+	// render_target_texture->set_flags(p_enable?int(Texture::FLAG_FILTER):int(0));
 	render_target_gen_mipmaps = p_enable;
 }
 
 bool Viewport::get_render_target_gen_mipmaps() const {
 
-	//return (render_target_texture->get_flags()&Texture::FLAG_FILTER)!=0;
+	// return (render_target_texture->get_flags()&Texture::FLAG_FILTER)!=0;
 	return render_target_gen_mipmaps;
 }
 
@@ -1359,10 +1359,10 @@ void Viewport::_vp_input(const InputEvent &p_ev) {
 		return;
 
 	if (render_target && to_screen_rect == Rect2())
-		return; //if render target, can't get input events
+		return; // if render target, can't get input events
 
-	//this one handles system input, p_ev are in system coordinates
-	//they are converted to viewport coordinates
+	// this one handles system input, p_ev are in system coordinates
+	// they are converted to viewport coordinates
 
 	InputEvent ev = p_ev;
 	_make_input_local(ev);
@@ -1383,10 +1383,10 @@ void Viewport::_vp_unhandled_input(const InputEvent &p_ev) {
 		return;
 
 	if (render_target && to_screen_rect == Rect2())
-		return; //if render target, can't get input events
+		return; // if render target, can't get input events
 
-	//this one handles system input, p_ev are in system coordinates
-	//they are converted to viewport coordinates
+	// this one handles system input, p_ev are in system coordinates
+	// they are converted to viewport coordinates
 
 	InputEvent ev = p_ev;
 	_make_input_local(ev);
@@ -1452,8 +1452,8 @@ void Viewport::refresh_tooltip() {
 
 	String last_tooltip = gui.tooltip_label->get_text();
 
-	// If the tooltip has not changed
-	if (last_tooltip == tooltip) {
+	// If the tooltip has not changed. The label stores the translated text (Label::set_text uses XL_MESSAGE).
+	if (last_tooltip == String(gui.tooltip_label->XL_MESSAGE(tooltip))) {
 		return;
 	}
 
@@ -1540,7 +1540,7 @@ void Viewport::_gui_call_input(Control *p_control, const InputEvent &p_input) {
 
 	InputEvent ev = p_input;
 
-	//mouse wheel events can't be stopped
+	// mouse wheel events can't be stopped
 	bool cant_stop_me_now = (ev.type == InputEvent::MOUSE_BUTTON &&
 							 (ev.mouse_button.button_index == BUTTON_WHEEL_DOWN ||
 									 ev.mouse_button.button_index == BUTTON_WHEEL_UP ||
@@ -1569,7 +1569,7 @@ void Viewport::_gui_call_input(Control *p_control, const InputEvent &p_input) {
 		if (ci->is_set_as_toplevel())
 			break;
 
-		ev = ev.xform_by(ci->get_transform()); //transform event upwards
+		ev = ev.xform_by(ci->get_transform()); // transform event upwards
 		ci = ci->get_parent_item();
 	}
 
@@ -1628,11 +1628,11 @@ Control *Viewport::_gui_find_control_at_pos(CanvasItem *p_node, const Point2 &p_
 
 	Control *c = p_node->cast_to<Control>();
 
-	//subwindows first!!
+	// subwindows first!!
 
 	if (p_node->is_hidden()) {
-		//return _find_next_visible_control_at_pos(p_node,p_global,r_inv_xform);
-		return NULL; //canvas item hidden, discard
+		// return _find_next_visible_control_at_pos(p_node,p_global,r_inv_xform);
+		return NULL; // canvas item hidden, discard
 	}
 
 	Matrix32 matrix = p_xform * p_node->get_transform();
@@ -1662,7 +1662,7 @@ Control *Viewport::_gui_find_control_at_pos(CanvasItem *p_node, const Point2 &p_
 
 	matrix.affine_invert();
 
-	//conditions for considering this as a valid control for return
+	// conditions for considering this as a valid control for return
 	if (!c->data.ignore_mouse && c->has_point(matrix.xform(p_global)) && (!gui.drag_preview || (c != gui.drag_preview && !gui.drag_preview->is_a_parent_of(c)))) {
 		r_inv_xform = matrix;
 		return c;
@@ -1692,7 +1692,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 				Size2 pos = mpos;
 				if (gui.mouse_focus && p_event.mouse_button.button_index != gui.mouse_focus_button) {
 
-					//do not steal mouse focus and stuff
+					// do not steal mouse focus and stuff
 
 				} else {
 
@@ -1704,8 +1704,8 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 						if (!top->has_point(pos)) {
 
 							if (top->data.modal_exclusive || top->data.modal_frame == OS::get_singleton()->get_frames_drawn()) {
-								//cancel event, sorry, modal exclusive EATS UP ALL
-								//alternative, you can't pop out a window the same frame it was made modal (fixes many issues)
+								// cancel event, sorry, modal exclusive EATS UP ALL
+								// alternative, you can't pop out a window the same frame it was made modal (fixes many issues)
 								get_tree()->set_input_as_handled();
 								return; // no one gets the event if exclusive NO ONE
 							}
@@ -1718,9 +1718,9 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 						}
 					}
 
-					//Matrix32 parent_xform;
+					// Matrix32 parent_xform;
 
-					//if (data.parent_canvas_item)
+					// if (data.parent_canvas_item)
 					//	parent_xform=data.parent_canvas_item->get_global_transform();
 
 					gui.mouse_focus = _gui_find_control(pos);
@@ -1757,7 +1757,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 
 				if (gui.drag_data.get_type() != Variant::NIL && p_event.mouse_button.button_index == BUTTON_LEFT) {
 
-					//alternate drop use (when using force_drag(), as proposed by #5342
+					// alternate drop use (when using force_drag(), as proposed by #5342
 					if (gui.mouse_focus && gui.mouse_focus->can_drop_data(pos, gui.drag_data)) {
 						gui.mouse_focus->drop_data(pos, gui.drag_data);
 					}
@@ -1769,7 +1769,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 						gui.drag_preview = NULL;
 					}
 					_propagate_viewport_notification(this, NOTIFICATION_DRAG_END);
-					//change mouse accordingly
+					// change mouse accordingly
 				}
 
 				_gui_cancel_tooltip();
@@ -1793,11 +1793,11 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 
 					gui.drag_data = Variant();
 					_propagate_viewport_notification(this, NOTIFICATION_DRAG_END);
-					//change mouse accordingly
+					// change mouse accordingly
 				}
 
 				if (!gui.mouse_focus) {
-					//release event is only sent if a mouse focus (previously pressed button) exists
+					// release event is only sent if a mouse focus (previously pressed button) exists
 					break;
 				}
 
@@ -1856,7 +1856,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 
 			if (gui.mouse_focus) {
 				over = gui.mouse_focus;
-				//recompute focus_inv_xform again here
+				// recompute focus_inv_xform again here
 
 			} else {
 
@@ -1907,7 +1907,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 			p_event.mouse_motion.relative_y = rel.y;
 
 			if (p_event.mouse_motion.button_mask == 0) {
-				//nothing pressed
+				// nothing pressed
 
 				bool can_tooltip = true;
 
@@ -1939,7 +1939,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 				}
 			}
 
-			//pos = gui.focus_inv_xform.xform(pos);
+			// pos = gui.focus_inv_xform.xform(pos);
 
 			p_event.mouse_motion.x = pos.x;
 			p_event.mouse_motion.y = pos.y;
@@ -1977,7 +1977,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 				} else {
 					OS::get_singleton()->set_cursor_shape(OS::CURSOR_CAN_DROP);
 				}
-				//change mouse accordingly i guess
+				// change mouse accordingly i guess
 			}
 
 		} break;
@@ -1995,7 +1995,7 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 				gui.key_event_accepted = false;
 				if (gui.key_focus->can_process()) {
 					gui.key_focus->call_multilevel("_input_event", p_event);
-					if (gui.key_focus) //maybe lost it
+					if (gui.key_focus) // maybe lost it
 						gui.key_focus->emit_signal(SceneStringNames::get_singleton()->input_event, p_event);
 				}
 
@@ -2018,10 +2018,10 @@ void Viewport::_gui_input_event(InputEvent p_event) {
 				}
 			}
 
-			Control *from = gui.key_focus ? gui.key_focus : NULL; //hmm
+			Control *from = gui.key_focus ? gui.key_focus : NULL; // hmm
 
-			//keyboard focus
-			//if (from && p_event.key.pressed && !p_event.key.mod.alt && !p_event.key.mod.meta && !p_event.key.mod.command) {
+			// keyboard focus
+			// if (from && p_event.key.pressed && !p_event.key.mod.alt && !p_event.key.mod.meta && !p_event.key.mod.command) {
 
 			if (from && p_event.is_pressed()) {
 				Control *next = NULL;
@@ -2093,7 +2093,7 @@ void Viewport::_gui_remove_modal_control(List<Control *>::Element *MI) {
 
 void Viewport::_gui_remove_from_modal_stack(List<Control *>::Element *MI, ObjectID p_prev_focus_owner) {
 
-	//transfer the focus stack to the next
+	// transfer the focus stack to the next
 
 	List<Control *>::Element *next = MI->next();
 
@@ -2105,7 +2105,7 @@ void Viewport::_gui_remove_from_modal_stack(List<Control *>::Element *MI, Object
 		// for previous window in stack, pass the focus so it feels more
 		// natural
 
-		if (!next) { //top of stack
+		if (!next) { // top of stack
 
 			Object *pfo = ObjectDB::get_instance(p_prev_focus_owner);
 			Control *pfoc = pfo->cast_to<Control>();
@@ -2147,7 +2147,7 @@ void Viewport::_gui_set_drag_preview(Control *p_base, Control *p_control) {
 	}
 	p_control->set_as_toplevel(true);
 	p_control->set_pos(gui.last_mouse_pos);
-	p_base->get_root_parent_control()->add_child(p_control); //add as child of viewport
+	p_base->get_root_parent_control()->add_child(p_control); // add as child of viewport
 	p_control->raise();
 	if (gui.drag_preview) {
 		memdelete(gui.drag_preview);
@@ -2224,7 +2224,7 @@ bool Viewport::_gui_control_has_focus(const Control *p_control) {
 
 void Viewport::_gui_control_grab_focus(Control *p_control) {
 
-	//no need for change
+	// no need for change
 	if (gui.key_focus && gui.key_focus == p_control)
 		return;
 
@@ -2267,7 +2267,7 @@ void Viewport::_gui_grab_click_focus(Control *p_control) {
 		ie.type = InputEvent::MOUSE_BUTTON;
 		InputEventMouseButton &mb = ie.mouse_button;
 
-		//send unclic
+		// send unclic
 
 		Point2 click = gui.mouse_focus->get_global_transform_with_canvas().affine_inverse().xform(gui.last_mouse_pos);
 		mb.x = click.x;
@@ -2293,9 +2293,9 @@ void Viewport::input(const InputEvent &p_event) {
 
 	ERR_FAIL_COND(!is_inside_tree());
 
-	get_tree()->_call_input_pause(input_group, "_input", p_event); //not a bug, must happen before GUI, order is _input -> gui input -> _unhandled input
+	get_tree()->_call_input_pause(input_group, "_input", p_event); // not a bug, must happen before GUI, order is _input -> gui input -> _unhandled input
 	_gui_input_event(p_event);
-	//get_tree()->call_group(SceneTree::GROUP_CALL_REVERSE|SceneTree::GROUP_CALL_REALTIME|SceneTree::GROUP_CALL_MULIILEVEL,gui_input_group,"_gui_input",p_event); //special one for GUI, as controls use their own process check
+	// get_tree()->call_group(SceneTree::GROUP_CALL_REVERSE|SceneTree::GROUP_CALL_REALTIME|SceneTree::GROUP_CALL_MULIILEVEL,gui_input_group,"_gui_input",p_event); //special one for GUI, as controls use their own process check
 }
 
 void Viewport::unhandled_input(const InputEvent &p_event) {
@@ -2303,10 +2303,10 @@ void Viewport::unhandled_input(const InputEvent &p_event) {
 	ERR_FAIL_COND(!is_inside_tree());
 
 	get_tree()->_call_input_pause(unhandled_input_group, "_unhandled_input", p_event);
-	//call_group(GROUP_CALL_REVERSE|GROUP_CALL_REALTIME|GROUP_CALL_MULIILEVEL,"unhandled_input","_unhandled_input",ev);
+	// call_group(GROUP_CALL_REVERSE|GROUP_CALL_REALTIME|GROUP_CALL_MULIILEVEL,"unhandled_input","_unhandled_input",ev);
 	if (!get_tree()->input_handled && p_event.type == InputEvent::KEY) {
 		get_tree()->_call_input_pause(unhandled_key_input_group, "_unhandled_key_input", p_event);
-		//call_group(GROUP_CALL_REVERSE|GROUP_CALL_REALTIME|GROUP_CALL_MULIILEVEL,"unhandled_key_input","_unhandled_key_input",ev);
+		// call_group(GROUP_CALL_REVERSE|GROUP_CALL_REALTIME|GROUP_CALL_MULIILEVEL,"unhandled_key_input","_unhandled_key_input",ev);
 	}
 
 	if (physics_object_picking && !get_tree()->input_handled) {
@@ -2343,7 +2343,7 @@ void Viewport::set_use_own_world(bool p_world) {
 		camera->notification(Camera::NOTIFICATION_BECAME_CURRENT);
 #endif
 
-	//propagate exit
+	// propagate exit
 
 	if (is_inside_tree()) {
 		VisualServer::get_singleton()->viewport_set_scenario(viewport, find_world()->get_scenario());
@@ -2560,7 +2560,7 @@ Viewport::Viewport() {
 	render_target = false;
 	render_target_vflip = false;
 	render_target_clear_on_new_frame = true;
-	//render_target_clear=true;
+	// render_target_clear=true;
 	render_target_update_mode = RENDER_TARGET_UPDATE_WHEN_VISIBLE;
 	render_target_texture = Ref<RenderTargetTexture>(memnew(RenderTargetTexture(this)));
 
@@ -2577,10 +2577,10 @@ Viewport::Viewport() {
 
 	disable_input = false;
 
-	//window tooltip
+	// window tooltip
 	gui.tooltip_timer = -1;
 
-	//gui.tooltip_timer->force_parent_owned();
+	// gui.tooltip_timer->force_parent_owned();
 	gui.tooltip_delay = GLOBAL_DEF("display/tooltip_delay", 0.7);
 
 	gui.tooltip = NULL;
@@ -2597,5 +2597,5 @@ Viewport::~Viewport() {
 	SpatialSoundServer::get_singleton()->free(internal_listener);
 	SpatialSound2DServer::get_singleton()->free(internal_listener_2d);
 	if (render_target_texture.is_valid())
-		render_target_texture->vp = NULL; //so if used, will crash
+		render_target_texture->vp = NULL; // so if used, will crash
 }

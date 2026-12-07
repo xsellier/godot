@@ -495,8 +495,14 @@ Variant GDFunction::call(GDInstance *p_instance, const Variant **p_args, int p_a
 
 				bool valid;
 
+#ifdef DEBUG_ENABLED
 				// allow better error message in cases where src and dst are the same stack position
 				Variant ret = src->get(*index, &valid);
+#else
+				// release: no temporary, the element goes straight into dst (saves a Variant copy
+				// per indexed read, e.g. arr[i] in a loop). get() returns by value, so dst may alias src.
+				*dst = src->get(*index, &valid);
+#endif
 
 				if (!valid) {
 					String v = index->operator String();
@@ -509,7 +515,9 @@ Variant GDFunction::call(GDInstance *p_instance, const Variant **p_args, int p_a
 					break;
 				}
 
+#ifdef DEBUG_ENABLED
 				*dst = ret;
+#endif
 				ip += 4;
 			}
 				continue;
@@ -1502,14 +1510,19 @@ GDFunction::~GDFunction() {
 
 Variant GDFunctionState::_signal_callback(const Variant **p_args, int p_argcount, Variant::CallError &r_error) {
 
-	// Fails gracefully if object for resume no longer exists
-	if (state.instance_id && (!ObjectDB::get_instance(state.instance_id) || !ObjectDB::get_instance(state.script_id))) {
+	// Fails gracefully if object for resume no longer exists.
+	// The script is checked on its own: a yield in a static function has no instance,
+	// and resuming it after its script was freed would run freed bytecode.
+	bool instance_gone = state.instance_id && !ObjectDB::get_instance(state.instance_id);
+	bool script_gone = state.script_id && !ObjectDB::get_instance(state.script_id);
+
+	if (instance_gone || script_gone) {
 #ifdef DEBUG_ENABLED
-		if (!ObjectDB::get_instance(state.instance_id)) {
+		if (instance_gone) {
 			WARN_PRINTS("Resumed after yield, but class instance is gone");
 		}
 
-		if (!ObjectDB::get_instance(state.script_id)) {
+		if (script_gone) {
 			WARN_PRINTS("Resumed after yield, but script is gone");
 		}
 #endif

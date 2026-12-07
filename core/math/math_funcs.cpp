@@ -70,9 +70,13 @@ uint32_t Math::rand() {
 	return rand_from_seed(&default_seed) & 0x7FFFFFFF;
 }
 
-uint32_t Math::randomi(uint32_t from, uint32_t to) {
+int64_t Math::randomi(int64_t from, int64_t to) {
 
-	return (from >= 0 && to > from) ? (Math::rand() % (to - from)) + from : MAX(0, from);
+	// [from, to[ ("to" excluded, see the Godot 3 export), negative bounds allowed
+	if (to <= from)
+		return from;
+
+	return from + (int64_t)(Math::rand() % (uint64_t)(to - from));
 }
 
 double Math::randf() {
@@ -227,7 +231,7 @@ double Math::ease(double p_x, double p_c) {
 			return Math::pow(p_x, p_c);
 		}
 	} else if (p_c < 0) {
-		//inout ease
+		// inout ease
 
 		if (p_x < 0.5) {
 			return Math::pow(p_x * 2.0, -p_c) * 0.5;

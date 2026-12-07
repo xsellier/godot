@@ -76,13 +76,15 @@ private:
 		};
 		int char_pos; // if -1, then newline
 		int word_len;
-		int pixel_width;
+		int pixel_width; // rounded up per character, used for wrapping
+		float draw_width; // what is really drawn, used for alignment
 		int space_count;
 		WordCache *next;
 		WordCache() {
 			char_pos = 0;
 			word_len = 0;
 			pixel_width = 0;
+			draw_width = 0;
 			next = 0;
 			space_count = 0;
 		}

@@ -43,7 +43,7 @@ class Math {
 	static uint32_t default_seed;
 
 public:
-	Math(){}; // useless to instance
+	Math() {}; // useless to instance
 
 	enum {
 		RANDOM_MAX = 2147483647L
@@ -95,7 +95,7 @@ public:
 	static double round(double p_val);
 
 	static double random(double from, double to);
-	static uint32_t randomi(uint32_t from, uint32_t to);
+	static int64_t randomi(int64_t from, int64_t to);
 
 	static _FORCE_INLINE_ real_t abs(real_t g) {
 
@@ -131,7 +131,7 @@ public:
 		return u.d;
 	}
 
-	//this function should be as fast as possible and rounding mode should not matter
+	// this function should be as fast as possible and rounding mode should not matter
 	static _FORCE_INLINE_ int fast_ftoi(float a) {
 
 		static int b;
@@ -151,7 +151,7 @@ public:
 		: "m" (a));*/
 
 #else
-		b = lrintf(a); //assuming everything but msvc 2012 or earlier has lrint
+		b = lrintf(a); // assuming everything but msvc 2012 or earlier has lrint
 #endif
 		return b;
 	}

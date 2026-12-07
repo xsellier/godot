@@ -1726,6 +1726,7 @@ void Node::replace_by(Node *p_node, bool p_keep_data) {
 				continue;
 			rd.name = E->get().name;
 			rd.value = get(rd.name);
+			replace_data.push_back(rd);
 		}
 
 		List<GroupInfo> groups;
@@ -1752,14 +1753,19 @@ void Node::replace_by(Node *p_node, bool p_keep_data) {
 		parent->move_child(p_node, pos_in_parent);
 	}
 
-	while (get_child_count()) {
+	// Internal children (created by the node constructor) stay with their node
+	int child_index = 0;
+	while (child_index < get_child_count()) {
 
-		Node *child = get_child(0);
-		remove_child(child);
+		Node *child = get_child(child_index);
 
-		if (!child->is_owned_by_parent()) {
-			p_node->add_child(child);
+		if (child->is_owned_by_parent()) {
+			child_index++;
+			continue;
 		}
+
+		remove_child(child);
+		p_node->add_child(child);
 	}
 
 	p_node->set_owner(owner);

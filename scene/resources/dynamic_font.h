@@ -171,6 +171,7 @@ class DynamicFontAtSize : public Reference {
 	static void _ft_stream_close(FT_Stream stream);
 
 	HashMap<CharType, Character> char_map;
+	mutable HashMap<uint64_t, float> kerning_cache;
 
 	_FORCE_INLINE_ void _update_char(CharType p_char);
 
@@ -192,6 +193,7 @@ public:
 	Size2 get_char_size(CharType p_char, CharType p_next, const Vector<Ref<DynamicFontAtSize> > &p_fallbacks) const;
 
 	float draw_char(RID p_canvas_item, const Point2 &p_pos, CharType p_char, CharType p_next, const Color &p_modulate, const Vector<Ref<DynamicFontAtSize> > &p_fallbacks) const;
+	float get_kerning(CharType p_char, CharType p_next, const Vector<Ref<DynamicFontAtSize> > &p_fallbacks) const;
 
 	void set_texture_flags(uint32_t p_flags);
 	void update_oversampling();
@@ -227,6 +229,7 @@ private:
 	int spacing_bottom;
 	int spacing_char;
 	int spacing_space;
+	bool use_kerning;
 
 protected:
 	void _reload_cache();
@@ -249,6 +252,9 @@ public:
 
 	bool get_use_filter() const;
 	void set_use_filter(bool p_enable);
+
+	bool get_use_kerning() const;
+	void set_use_kerning(bool p_enable);
 
 	int get_spacing(int p_type) const;
 	void set_spacing(int p_type, int p_value);

@@ -154,15 +154,19 @@ Error AudioDriverWASAPI::init_device(bool reinit) {
 	format_tag = pwfex->wFormatTag;
 	bits_per_sample = pwfex->wBitsPerSample;
 
-	switch (wasapi_channels) {
-		case 2: // Stereo
-			channels = wasapi_channels;
-			break;
-
-		default:
-			ERR_PRINT("WASAPI: Number of channel not supported");
-			ERR_FAIL_V(ERR_PARAMETER_RANGE_ERROR);
+	if (wasapi_channels < 2) {
+		// thread_func can't fold the stereo mix into fewer channels
+		ERR_PRINT("WASAPI: Number of channel not supported");
+		ERR_FAIL_V(ERR_PARAMETER_RANGE_ERROR);
 	}
+
+	if (wasapi_channels != 2) {
+		// 4.0, 5.1, 7.1...: the stereo mix goes to the front left/right channels,
+		// thread_func fills the other channels with silence
+		WARN_PRINTS("WASAPI: " + itos(wasapi_channels) + " channels device, using stereo output");
+	}
+
+	channels = 2;
 
 	if (format_tag == WAVE_FORMAT_EXTENSIBLE) {
 		WAVEFORMATEXTENSIBLE *wfex = (WAVEFORMATEXTENSIBLE *)pwfex;

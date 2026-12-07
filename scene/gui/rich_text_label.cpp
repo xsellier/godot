@@ -498,10 +498,14 @@ void RichTextLabel::_process_line(ItemFrame *p_frame, const Vector2 &p_ofs, int 
 					int ly = 0;
 					int yofs = 0;
 
-					int lines_h = frame->lines[frame->lines.size() - 1].height_accum_cache - (frame->lines[0].height_accum_cache - frame->lines[0].height_cache);
+					// height_accum_cache is overwritten below for table cells, so sum the line heights instead
+					int lines_h = 0;
+					for (int i = 0; i < frame->lines.size(); i++) {
+						lines_h += frame->lines[i].height_cache;
+					}
 					int lines_ofs = p_ofs.y + offset.y + draw_ofs.y;
 
-					bool visible = lines_ofs < get_size().height && lines_ofs + get_size().height >= 0;
+					bool visible = lines_ofs < get_size().height && lines_ofs + lines_h >= 0;
 
 					for (int i = 0; i < frame->lines.size(); i++) {
 

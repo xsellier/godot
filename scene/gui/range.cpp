@@ -162,9 +162,15 @@ double Range::get_unit_value() const {
 		double exp_max = Math::log(get_max()) / Math::log(2);
 		double v = Math::log(get_val()) / Math::log(2);
 
+		if (exp_max == exp_min)
+			return 0.0;
+
 		return (v - exp_min) / (exp_max - exp_min);
 
 	} else {
+
+		if (get_max() == get_min())
+			return 0.0;
 
 		return (get_val() - get_min()) / (get_max() - get_min());
 	}
