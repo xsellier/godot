@@ -328,6 +328,7 @@ private:
 	ToolButton *resource_load_button;
 	MenuButton *resource_save_button;
 	MenuButton *editor_history_menu;
+	ToolButton *object_help_button;
 
 	EditorLog *log;
 	CenterContainer *tabs_center;

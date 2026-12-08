@@ -1565,6 +1565,7 @@ void EditorNode::_edit_current() {
 		property_editor->edit(NULL);
 		node_dock->set_node(NULL);
 		object_menu->set_disabled(true);
+		object_help_button->set_disabled(true);
 
 		_display_top_editors(false);
 
@@ -1576,6 +1577,8 @@ void EditorNode::_edit_current() {
 	bool is_resource = current_obj->is_type("Resource");
 	bool is_node = current_obj->is_type("Node");
 	resource_save_button->set_disabled(!is_resource);
+	// Same condition as the "Open in Help" entry of the object menu
+	object_help_button->set_disabled(!is_resource && !is_node);
 
 	if (is_resource) {
 
@@ -5959,6 +5962,14 @@ EditorNode::EditorNode() {
 	prop_editor_hb->add_child(editor_history_menu);
 	editor_history_menu->connect("about_to_show", this, "_prepare_history");
 	editor_history_menu->get_popup()->connect("item_pressed", this, "_select_history");
+
+	object_help_button = memnew(ToolButton);
+	object_help_button->set_tooltip(TTR("Open the documentation of the edited object class."));
+	object_help_button->set_icon(gui_base->get_icon("Help", "EditorIcons"));
+	object_help_button->set_focus_mode(Control::FOCUS_NONE);
+	object_help_button->set_disabled(true);
+	prop_editor_hb->add_child(object_help_button);
+	object_help_button->connect("pressed", this, "_menu_option", varray(OBJECT_REQUEST_HELP));
 
 	prop_editor_hb = memnew(HBoxContainer); // again...
 
