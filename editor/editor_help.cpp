@@ -96,7 +96,7 @@ void EditorHelpSearch::_update_search() {
 	TreeItem *root = search_options->create_item();
 
 	Ref<Texture> def_icon = get_icon("Node", "EditorIcons");
-	//classes first
+	// classes first
 	for (Map<String, DocData::ClassDoc>::Element *E = doc->class_list.front(); E; E = E->next()) {
 
 		if (E->key().findn(term) != -1) {
@@ -111,7 +111,7 @@ void EditorHelpSearch::_update_search() {
 		}
 	}
 
-	//class methods, etc second
+	// class methods, etc second
 	for (Map<String, DocData::ClassDoc>::Element *E = doc->class_list.front(); E; E = E->next()) {
 
 		DocData::ClassDoc &c = E->get();
@@ -177,7 +177,7 @@ void EditorHelpSearch::_update_search() {
 		}
 	}
 
-	//same but descriptions
+	// same but descriptions
 
 	for (Map<String, DocData::ClassDoc>::Element *E = doc->class_list.front(); E; E = E->next()) {
 
@@ -587,7 +587,7 @@ void EditorHelp::_class_desc_select(const String &p_select) {
 		String m = p_select.substr(1, p_select.length());
 
 		if (m.find(".") != -1) {
-			//must go somewhere else
+			// must go somewhere else
 
 			emit_signal("go_to_help", "class_method:" + m.get_slice(".", 0) + ":" + m.get_slice(".", 0));
 		} else {
@@ -616,7 +616,7 @@ void EditorHelp::_add_type(const String &p_type) {
 
 	class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/base_type_color"));
 	if (can_ref)
-		class_desc->push_meta("#" + t); //class
+		class_desc->push_meta("#" + t); // class
 	class_desc->add_text(t);
 	if (can_ref)
 		class_desc->pop();
@@ -631,45 +631,148 @@ void EditorHelp::_scroll_changed(double p_scroll) {
 	if (class_desc->get_v_scroll()->is_hidden())
 		p_scroll = 0;
 
-	//history[p].scroll=p_scroll;
+	// history[p].scroll=p_scroll;
+}
+
+void EditorHelp::_add_section_title(const String &p_title, bool p_table) {
+
+	class_desc->push_font(get_font("doc_title", "EditorFonts"));
+	class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
+	class_desc->add_text(p_title);
+	class_desc->pop();
+	class_desc->pop();
+
+	// A table always starts on a new line
+	if (!p_table)
+		class_desc->add_newline();
+}
+
+void EditorHelp::_add_method_signature(const DocData::MethodDoc &p_method, bool p_link) {
+
+	// name( type arg=default, ... ) qualifiers, the current font is kept
+	Color text_color = EditorSettings::get_singleton()->get("text_editor/text_color");
+	Color symbol_color = EditorSettings::get_singleton()->get("text_editor/symbol_color");
+
+	if (p_link)
+		class_desc->push_meta("@" + p_method.name);
+	class_desc->push_color(text_color);
+	_add_text(p_method.name);
+	class_desc->pop();
+	if (p_link)
+		class_desc->pop();
+
+	class_desc->push_color(symbol_color);
+	class_desc->add_text(p_method.arguments.size() ? "( " : "(");
+	class_desc->pop();
+
+	for (int j = 0; j < p_method.arguments.size(); j++) {
+
+		if (j > 0) {
+			class_desc->push_color(symbol_color);
+			class_desc->add_text(", ");
+			class_desc->pop();
+		}
+
+		_add_type(p_method.arguments[j].type);
+		class_desc->push_color(text_color);
+		class_desc->add_text(" ");
+		_add_text(p_method.arguments[j].name);
+		class_desc->pop();
+
+		if (p_method.arguments[j].default_value != "") {
+			class_desc->push_color(symbol_color);
+			class_desc->add_text("=");
+			class_desc->pop();
+			class_desc->push_color(text_color);
+			_add_text(p_method.arguments[j].default_value);
+			class_desc->pop();
+		}
+	}
+
+	class_desc->push_color(symbol_color);
+	class_desc->add_text(p_method.arguments.size() ? " )" : ")");
+	class_desc->pop();
+
+	if (p_method.qualifiers != "") {
+		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
+		class_desc->add_text(" ");
+		_add_text(p_method.qualifiers);
+		class_desc->pop();
+	}
+}
+
+void EditorHelp::_add_member_row(const String &p_type, const String &p_name, const String &p_description) {
+
+	// Two table cells: the type aligned on the right, then the name followed by its description
+	Ref<Font> doc_code_font = get_font("doc_source", "EditorFonts");
+
+	class_desc->push_cell();
+	class_desc->push_align(RichTextLabel::ALIGN_RIGHT);
+	class_desc->push_font(doc_code_font);
+	_add_type(p_type);
+	class_desc->pop(); // font
+	class_desc->pop(); // align
+	class_desc->pop(); // cell
+
+	class_desc->push_cell();
+	class_desc->push_font(doc_code_font);
+	class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
+	class_desc->add_text(" ");
+	_add_text(p_name);
+	class_desc->pop();
+	class_desc->pop();
+
+	if (p_description != "") {
+		class_desc->push_font(get_font("doc", "EditorFonts"));
+		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/comment_color"));
+		class_desc->add_text("  ");
+		_add_text(p_description);
+		class_desc->pop();
+		class_desc->pop();
+	}
+
+	class_desc->pop(); // cell
 }
 
 Error EditorHelp::_goto_desc(const String &p_class, int p_vscr) {
 
-	//ERR_FAIL_COND(!doc->class_list.has(p_class));
+	// ERR_FAIL_COND(!doc->class_list.has(p_class));
 	if (!doc->class_list.has(p_class))
 		return ERR_DOES_NOT_EXIST;
 
-	//if (tree_item_map.has(p_class)) {
+	// if (tree_item_map.has(p_class)) {
 	select_locked = true;
 	//}
 
 	class_desc->show();
-	//tabs->set_current_tab(PAGE_CLASS_DESC);
+	// tabs->set_current_tab(PAGE_CLASS_DESC);
 	description_line = 0;
 
 	if (p_class == edited_class)
-		return OK; //already there
+		return OK; // already there
 
 	scroll_locked = true;
 
 	class_desc->clear();
 	method_line.clear();
 	edited_class = p_class;
-	//edited_class->show();
+	// edited_class->show();
 
-	DocData::ClassDoc cd = doc->class_list[p_class]; //make a copy, so we can sort without worrying
-
-	Color h_color;
+	DocData::ClassDoc cd = doc->class_list[p_class]; // make a copy, so we can sort without worrying
 
 	Ref<Font> doc_font = get_font("doc", "EditorFonts");
 	Ref<Font> doc_title_font = get_font("doc_title", "EditorFonts");
 	Ref<Font> doc_code_font = get_font("doc_source", "EditorFonts");
 
-	h_color = Color(1, 1, 1, 1);
+	Color title_color = EditorSettings::get_singleton()->get("text_editor/keyword_color");
+	Color text_color = EditorSettings::get_singleton()->get("text_editor/text_color");
+	Color comment_color = EditorSettings::get_singleton()->get("text_editor/comment_color");
+	Color symbol_color = EditorSettings::get_singleton()->get("text_editor/symbol_color");
+
+	// Header: class name, inheritance chain, inheriting classes and brief description
 
 	class_desc->push_font(doc_title_font);
-	class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
+	class_desc->push_color(title_color);
 	class_desc->add_text(TTR("Class:") + " ");
 	class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/base_type_color"));
 	_add_text(p_class);
@@ -680,23 +783,22 @@ Error EditorHelp::_goto_desc(const String &p_class, int p_vscr) {
 
 	if (cd.inherits != "") {
 
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
+		class_desc->push_font(doc_font);
+		class_desc->push_color(title_color);
 		class_desc->add_text(TTR("Inherits:") + " ");
-		class_desc->pop();
 		class_desc->pop();
 
 		String inherits = cd.inherits;
 
-		class_desc->push_font(doc_font);
-
 		while (inherits != "") {
 			_add_type(inherits);
 
-			inherits = doc->class_list[inherits].inherits;
+			inherits = doc->class_list.has(inherits) ? doc->class_list[inherits].inherits : String();
 
 			if (inherits != "") {
-				class_desc->add_text(" , ");
+				class_desc->push_color(symbol_color);
+				class_desc->add_text(" < ");
+				class_desc->pop();
 			}
 		}
 
@@ -707,59 +809,85 @@ Error EditorHelp::_goto_desc(const String &p_class, int p_vscr) {
 	if (ObjectTypeDB::type_exists(cd.name)) {
 
 		bool found = false;
-		bool prev = false;
 
 		for (Map<String, DocData::ClassDoc>::Element *E = doc->class_list.front(); E; E = E->next()) {
 
-			if (E->get().inherits == cd.name) {
+			if (E->get().inherits != cd.name)
+				continue;
 
-				if (!found) {
-					class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-					class_desc->push_font(doc_title_font);
-					class_desc->add_text(TTR("Inherited by:") + " ");
-					class_desc->pop();
-					class_desc->pop();
-
-					found = true;
-					class_desc->push_font(doc_font);
-				}
-
-				if (prev) {
-
-					class_desc->add_text(" , ");
-					prev = false;
-				}
-
-				_add_type(E->get().name);
-				prev = true;
+			if (!found) {
+				class_desc->push_font(doc_font);
+				class_desc->push_color(title_color);
+				class_desc->add_text(TTR("Inherited by:") + " ");
+				class_desc->pop();
+				found = true;
+			} else {
+				class_desc->push_color(symbol_color);
+				class_desc->add_text(", ");
+				class_desc->pop();
 			}
+
+			_add_type(E->get().name);
 		}
 
-		if (found)
+		if (found) {
 			class_desc->pop();
-
-		class_desc->add_newline();
+			class_desc->add_newline();
+		}
 	}
 
 	class_desc->add_newline();
 
 	if (cd.brief_description != "") {
 
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Brief Description:"));
-		class_desc->pop();
-		class_desc->pop();
-
-		//class_desc->add_newline();
-		class_desc->add_newline();
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
 		class_desc->push_font(doc_font);
-		class_desc->push_indent(1);
+		class_desc->push_color(text_color);
 		_add_text(cd.brief_description);
 		class_desc->pop();
 		class_desc->pop();
+		class_desc->add_newline();
+		class_desc->add_newline();
+	}
+
+	// Full description first, like the online documentation
+
+	if (cd.description != "") {
+
+		description_line = class_desc->get_line_count() - 2;
+		_add_section_title(TTR("Description"));
+
+		class_desc->push_font(doc_font);
+		class_desc->push_color(text_color);
+		class_desc->push_indent(1);
+		_add_text(cd.description);
 		class_desc->pop();
+		class_desc->pop();
+		class_desc->pop();
+		class_desc->add_newline();
+		class_desc->add_newline();
+	}
+
+	// Members: type | name and description, the description wraps under the name
+
+	if (cd.properties.size()) {
+
+		_add_section_title(TTR("Members"), true);
+
+		// Rows are inside the table: every member points to the table
+		int table_line = class_desc->get_line_count() - 2;
+
+		// No indent around tables: the cells would inherit it and the type column would wrap
+		class_desc->push_table(2);
+		// The label also expands the type column when its rows differ: keep it as narrow as possible
+		class_desc->set_table_column_expand(1, true, 1000);
+
+		for (int i = 0; i < cd.properties.size(); i++) {
+
+			property_line[cd.properties[i].name] = table_line;
+			_add_member_row(cd.properties[i].type, cd.properties[i].name, cd.properties[i].description);
+		}
+
+		class_desc->pop(); // table
 		class_desc->add_newline();
 		class_desc->add_newline();
 	}
@@ -772,357 +900,174 @@ Error EditorHelp::_goto_desc(const String &p_class, int p_vscr) {
 		if (sort_methods)
 			cd.methods.sort();
 
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Public Methods:"));
-		class_desc->pop();
-		class_desc->pop();
+		_add_section_title(TTR("Methods"), true);
 
-		//class_desc->add_newline();
-		//		class_desc->add_newline();
-
-		class_desc->push_indent(1);
+		// No indent around tables: the cells would inherit it and the type column would wrap
 		class_desc->push_table(2);
-		class_desc->set_table_column_expand(1, 1);
+		// The label also expands the type column when its rows differ: keep it as narrow as possible
+		class_desc->set_table_column_expand(1, true, 1000);
 
 		for (int i = 0; i < cd.methods.size(); i++) {
 
-			class_desc->push_cell();
+			method_line[cd.methods[i].name] = class_desc->get_line_count() - 2; // overridden if there is a description
 
-			method_line[cd.methods[i].name] = class_desc->get_line_count() - 2; //gets overriden if description
+			class_desc->push_cell();
 			class_desc->push_align(RichTextLabel::ALIGN_RIGHT);
 			class_desc->push_font(doc_code_font);
 			_add_type(cd.methods[i].return_type);
-			//class_desc->add_text(" ");
-			class_desc->pop(); //align
-			class_desc->pop(); //font
-			class_desc->pop(); //cell
+			class_desc->pop(); // font
+			class_desc->pop(); // align
+			class_desc->pop(); // cell
+
 			class_desc->push_cell();
 			class_desc->push_font(doc_code_font);
-
-			if (cd.methods[i].description != "") {
-				method_descr = true;
-				class_desc->push_meta("@" + cd.methods[i].name);
-			}
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-			_add_text(cd.methods[i].name);
-			class_desc->pop();
-			if (cd.methods[i].description != "")
-				class_desc->pop();
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-			class_desc->add_text(cd.methods[i].arguments.size() ? "( " : "(");
-			class_desc->pop();
-			for (int j = 0; j < cd.methods[i].arguments.size(); j++) {
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-				if (j > 0)
-					class_desc->add_text(", ");
-				_add_type(cd.methods[i].arguments[j].type);
-				class_desc->add_text(" ");
-				_add_text(cd.methods[i].arguments[j].name);
-				if (cd.methods[i].arguments[j].default_value != "") {
-
-					class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-					class_desc->add_text("=");
-					class_desc->pop();
-					_add_text(cd.methods[i].arguments[j].default_value);
-				}
-
-				class_desc->pop();
-			}
-
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-			class_desc->add_text(cd.methods[i].arguments.size() ? " )" : ")");
-			class_desc->pop();
-			if (cd.methods[i].qualifiers != "") {
-
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-				class_desc->add_text(" ");
-				_add_text(cd.methods[i].qualifiers);
-				class_desc->pop();
-			}
-			class_desc->pop(); //monofont
-			//			class_desc->add_newline();
-			class_desc->pop(); //cell
-		}
-		class_desc->pop(); //table
-		class_desc->pop();
-		class_desc->add_newline();
-		class_desc->add_newline();
-	}
-
-	if (cd.properties.size()) {
-
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Members:"));
-		class_desc->pop();
-		class_desc->pop();
-		class_desc->add_newline();
-
-		class_desc->push_indent(1);
-
-		//class_desc->add_newline();
-
-		for (int i = 0; i < cd.properties.size(); i++) {
-
-			property_line[cd.properties[i].name] = class_desc->get_line_count() - 2; //gets overriden if description
-			class_desc->push_font(doc_code_font);
-			_add_type(cd.properties[i].type);
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
 			class_desc->add_text(" ");
-			_add_text(cd.properties[i].name);
-			class_desc->pop();
-			class_desc->pop();
 
-			if (cd.properties[i].description != "") {
-				class_desc->push_font(doc_font);
-				class_desc->add_text("  ");
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/comment_color"));
-				_add_text(cd.properties[i].description);
-				class_desc->pop();
-				class_desc->pop();
-			}
+			bool has_desc = cd.methods[i].description != "";
+			if (has_desc)
+				method_descr = true;
 
-			class_desc->add_newline();
+			// The name links to the method description when there is one
+			_add_method_signature(cd.methods[i], has_desc);
+
+			class_desc->pop(); // font
+			class_desc->pop(); // cell
 		}
 
-		class_desc->pop();
+		class_desc->pop(); // table
+		class_desc->add_newline();
 		class_desc->add_newline();
 	}
 
 	if (cd.theme_properties.size()) {
 
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("GUI Theme Items:"));
-		class_desc->pop();
-		class_desc->pop();
-		class_desc->add_newline();
+		_add_section_title(TTR("GUI Theme Items"), true);
 
-		class_desc->push_indent(1);
+		int table_line = class_desc->get_line_count() - 2;
 
-		//class_desc->add_newline();
+		// No indent around tables: the cells would inherit it and the type column would wrap
+		class_desc->push_table(2);
+		// The label also expands the type column when its rows differ: keep it as narrow as possible
+		class_desc->set_table_column_expand(1, true, 1000);
 
 		for (int i = 0; i < cd.theme_properties.size(); i++) {
 
-			theme_property_line[cd.theme_properties[i].name] = class_desc->get_line_count() - 2; //gets overriden if description
-			class_desc->push_font(doc_code_font);
-			_add_type(cd.theme_properties[i].type);
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-			class_desc->add_text(" ");
-			_add_text(cd.theme_properties[i].name);
-			class_desc->pop();
-			class_desc->pop();
-
-			if (cd.theme_properties[i].description != "") {
-				class_desc->push_font(doc_font);
-				class_desc->add_text("  ");
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/comment_color"));
-				_add_text(cd.theme_properties[i].description);
-				class_desc->pop();
-				class_desc->pop();
-			}
-
-			class_desc->add_newline();
+			theme_property_line[cd.theme_properties[i].name] = table_line;
+			_add_member_row(cd.theme_properties[i].type, cd.theme_properties[i].name, cd.theme_properties[i].description);
 		}
 
-		class_desc->pop();
+		class_desc->pop(); // table
+		class_desc->add_newline();
 		class_desc->add_newline();
 	}
 
 	if (cd.signals.size()) {
 
-		if (sort_methods) {
+		if (sort_methods)
 			cd.signals.sort();
-		}
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Signals:"));
-		class_desc->pop();
-		class_desc->pop();
 
-		class_desc->add_newline();
-		//class_desc->add_newline();
+		_add_section_title(TTR("Signals"));
 
 		class_desc->push_indent(1);
 
 		for (int i = 0; i < cd.signals.size(); i++) {
 
-			signal_line[cd.signals[i].name] = class_desc->get_line_count() - 2; //gets overriden if description
-			class_desc->push_font(doc_code_font); // monofont
-			//_add_type("void");
-			//class_desc->add_text(" ");
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-			_add_text(cd.signals[i].name);
-			class_desc->pop();
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-			class_desc->add_text(cd.signals[i].arguments.size() ? "( " : "(");
-			class_desc->pop();
-			for (int j = 0; j < cd.signals[i].arguments.size(); j++) {
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-				if (j > 0)
-					class_desc->add_text(", ");
-				_add_type(cd.signals[i].arguments[j].type);
-				class_desc->add_text(" ");
-				_add_text(cd.signals[i].arguments[j].name);
-				if (cd.signals[i].arguments[j].default_value != "") {
+			signal_line[cd.signals[i].name] = class_desc->get_line_count() - 2;
 
-					class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-					class_desc->add_text("=");
-					class_desc->pop();
-					_add_text(cd.signals[i].arguments[j].default_value);
-				}
-
-				class_desc->pop();
-			}
-
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-			class_desc->add_text(cd.signals[i].arguments.size() ? " )" : ")");
+			class_desc->push_font(doc_code_font);
+			_add_method_signature(cd.signals[i], false);
 			class_desc->pop();
-			class_desc->pop(); // end monofont
+			class_desc->add_newline();
+
 			if (cd.signals[i].description != "") {
-
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/comment_color"));
-				class_desc->add_text(" ");
+				class_desc->push_font(doc_font);
+				class_desc->push_color(comment_color);
+				class_desc->push_indent(1);
 				_add_text(cd.signals[i].description);
 				class_desc->pop();
+				class_desc->pop();
+				class_desc->pop();
+				class_desc->add_newline();
+				class_desc->add_newline();
 			}
-			class_desc->add_newline();
 		}
 
-		class_desc->pop();
 		class_desc->add_newline();
+
+		class_desc->pop(); // indent
 	}
 
 	if (cd.constants.size()) {
 
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Constants:"));
-		class_desc->pop();
-		class_desc->pop();
-		class_desc->push_indent(1);
+		_add_section_title(TTR("Constants"), true);
 
-		class_desc->add_newline();
-		//class_desc->add_newline();
+		int table_line = class_desc->get_line_count() - 2;
+
+		// No indent around tables: the cells would inherit it and the type column would wrap
+		class_desc->push_table(2);
+		// The label also expands the type column when its rows differ: keep it as narrow as possible
+		class_desc->set_table_column_expand(1, true, 1000);
 
 		for (int i = 0; i < cd.constants.size(); i++) {
 
-			constant_line[cd.constants[i].name] = class_desc->get_line_count() - 2;
+			constant_line[cd.constants[i].name] = table_line;
+
+			class_desc->push_cell();
 			class_desc->push_font(doc_code_font);
 			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/base_type_color"));
 			_add_text(cd.constants[i].name);
 			class_desc->pop();
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
+			class_desc->push_color(symbol_color);
 			class_desc->add_text(" = ");
 			class_desc->pop();
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
+			class_desc->push_color(title_color);
 			_add_text(cd.constants[i].value);
 			class_desc->pop();
-			class_desc->pop();
-			if (cd.constants[i].description != "") {
-				class_desc->push_font(doc_font);
-				class_desc->add_text("  ");
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/comment_color"));
-				_add_text(cd.constants[i].description);
-				class_desc->pop();
-				class_desc->pop();
-			}
+			class_desc->pop(); // font
+			class_desc->pop(); // cell
 
-			class_desc->add_newline();
+			class_desc->push_cell();
+			class_desc->push_font(doc_font);
+			class_desc->push_color(comment_color);
+			class_desc->add_text("  ");
+			_add_text(cd.constants[i].description);
+			class_desc->pop();
+			class_desc->pop();
+			class_desc->pop(); // cell
 		}
 
-		class_desc->pop();
-		class_desc->add_newline();
-	}
-
-	if (cd.description != "") {
-
-		description_line = class_desc->get_line_count() - 2;
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Description:"));
-		class_desc->pop();
-		class_desc->pop();
-
-		class_desc->add_newline();
-		class_desc->add_newline();
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-		class_desc->push_font(doc_font);
-		class_desc->push_indent(1);
-		_add_text(cd.description);
-		class_desc->pop();
-		class_desc->pop();
-		class_desc->pop();
+		class_desc->pop(); // table
 		class_desc->add_newline();
 		class_desc->add_newline();
 	}
 
 	if (method_descr) {
 
-		class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-		class_desc->push_font(doc_title_font);
-		class_desc->add_text(TTR("Method Description:"));
-		class_desc->pop();
-		class_desc->pop();
-
-		class_desc->add_newline();
-		class_desc->add_newline();
+		_add_section_title(TTR("Method Descriptions"));
 
 		for (int i = 0; i < cd.methods.size(); i++) {
 
+			if (cd.methods[i].description == "")
+				continue;
+
 			method_line[cd.methods[i].name] = class_desc->get_line_count() - 2;
 
+			class_desc->push_indent(1);
 			class_desc->push_font(doc_code_font);
 			_add_type(cd.methods[i].return_type);
-
 			class_desc->add_text(" ");
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-			_add_text(cd.methods[i].name);
+			_add_method_signature(cd.methods[i], false);
 			class_desc->pop();
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-			class_desc->add_text(cd.methods[i].arguments.size() ? "( " : "(");
-			class_desc->pop();
-			for (int j = 0; j < cd.methods[i].arguments.size(); j++) {
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
-				if (j > 0)
-					class_desc->add_text(", ");
-				_add_type(cd.methods[i].arguments[j].type);
-				class_desc->add_text(" ");
-				_add_text(cd.methods[i].arguments[j].name);
-				if (cd.methods[i].arguments[j].default_value != "") {
-
-					class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-					class_desc->add_text("=");
-					class_desc->pop();
-					_add_text(cd.methods[i].arguments[j].default_value);
-				}
-
-				class_desc->pop();
-			}
-
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/symbol_color"));
-			class_desc->add_text(cd.methods[i].arguments.size() ? " )" : ")");
-			class_desc->pop();
-			if (cd.methods[i].qualifiers != "") {
-
-				class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/keyword_color"));
-				class_desc->add_text(" ");
-				_add_text(cd.methods[i].qualifiers);
-				class_desc->pop();
-			}
-
-			class_desc->pop();
-
 			class_desc->add_newline();
-			class_desc->push_color(EditorSettings::get_singleton()->get("text_editor/text_color"));
+
 			class_desc->push_font(doc_font);
+			class_desc->push_color(text_color);
 			class_desc->push_indent(1);
 			_add_text(cd.methods[i].description);
 			class_desc->pop();
 			class_desc->pop();
 			class_desc->pop();
-			class_desc->add_newline();
+			class_desc->pop(); // indent
 			class_desc->add_newline();
 			class_desc->add_newline();
 		}
@@ -1138,7 +1083,7 @@ void EditorHelp::_request_help(const String &p_string) {
 	if (err == OK) {
 		editor->call("_editor_select", EditorNode::EDITOR_SCRIPT);
 	}
-	//100 palabras
+	// 100 palabras
 }
 
 void EditorHelp::_help_callback(const String &p_topic) {
@@ -1149,7 +1094,7 @@ void EditorHelp::_help_callback(const String &p_topic) {
 	if (p_topic.get_slice_count(":") == 3)
 		name = p_topic.get_slice(":", 2);
 
-	_request_help(clss); //first go to class
+	_request_help(clss); // first go to class
 
 	int line = 0;
 
@@ -1193,10 +1138,10 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 
 	String bbcode = p_bbcode.replace("\t", " ").replace("\r", " ").strip_edges();
 
-	//change newlines for double newlines
+	// change newlines for double newlines
 	for (int i = 0; i < bbcode.length(); i++) {
 
-		//find valid newlines (double)
+		// find valid newlines (double)
 		if (bbcode[i] == '\n') {
 			bool dnl = false;
 			int j = i + 1;
@@ -1212,18 +1157,18 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 
 			if (dnl) {
 				bbcode[i] = 0xFFFF;
-				//keep
+				// keep
 				i = j;
 			} else {
 				bbcode = bbcode.insert(i, "\n");
 				i++;
-				//bbcode[i]=' ';
-				//i=j-1;
+				// bbcode[i]=' ';
+				// i=j-1;
 			}
 		}
 	}
 
-	//remove double spaces or spaces after newlines
+	// remove double spaces or spaces after newlines
 	for (int i = 0; i < bbcode.length(); i++) {
 
 		if (bbcode[i] == ' ' || bbcode[i] == '\n' || bbcode[i] == 0xFFFF) {
@@ -1240,7 +1185,7 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 		}
 	}
 
-	//change newlines to double newlines
+	// change newlines to double newlines
 
 	CharType dnls[2] = { 0xFFFF, 0 };
 	bbcode = bbcode.replace(dnls, "\n");
@@ -1259,12 +1204,12 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 		}
 
 		if (brk_pos == bbcode.length())
-			break; //nothing else o add
+			break; // nothing else o add
 
 		int brk_end = bbcode.find("]", brk_pos + 1);
 
 		if (brk_end == -1) {
-			//no close, add the rest
+			// no close, add the rest
 			p_rt->add_text(bbcode.substr(brk_pos, bbcode.length() - brk_pos));
 
 			break;
@@ -1309,55 +1254,55 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 
 		} else if (tag == "b") {
 
-			//use bold font
+			// use bold font
 			p_rt->push_font(doc_code_font);
 			pos = brk_end + 1;
 			tag_stack.push_front(tag);
 		} else if (tag == "i") {
 
-			//use italics font
+			// use italics font
 			Color text_color = EditorSettings::get_singleton()->get("text_editor/text_color");
-			//no italics so emphasize with color
+			// no italics so emphasize with color
 			text_color.r *= 1.1;
 			text_color.g *= 1.1;
 			text_color.b *= 1.1;
 			p_rt->push_color(text_color);
-			//p_rt->push_font(get_font("italic","Fonts"));
+			// p_rt->push_font(get_font("italic","Fonts"));
 			pos = brk_end + 1;
 			tag_stack.push_front(tag);
 		} else if (tag == "code" || tag == "codeblock") {
 
-			//use monospace font
+			// use monospace font
 			p_rt->push_font(doc_code_font);
 			pos = brk_end + 1;
 			tag_stack.push_front(tag);
 		} else if (tag == "center") {
 
-			//use monospace font
+			// use monospace font
 			p_rt->push_align(RichTextLabel::ALIGN_CENTER);
 			pos = brk_end + 1;
 			tag_stack.push_front(tag);
 		} else if (tag == "br") {
 
-			//use monospace font
+			// use monospace font
 			p_rt->add_newline();
 			pos = brk_end + 1;
 		} else if (tag == "u") {
 
-			//use underline
+			// use underline
 			p_rt->push_underline();
 			pos = brk_end + 1;
 			tag_stack.push_front(tag);
 		} else if (tag == "s") {
 
-			//use strikethrough (not supported underline instead)
+			// use strikethrough (not supported underline instead)
 			p_rt->push_underline();
 			pos = brk_end + 1;
 			tag_stack.push_front(tag);
 
 		} else if (tag == "url") {
 
-			//use strikethrough (not supported underline instead)
+			// use strikethrough (not supported underline instead)
 			int end = bbcode.find("[", brk_end);
 			if (end == -1)
 				end = bbcode.length();
@@ -1374,7 +1319,7 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 			tag_stack.push_front("url");
 		} else if (tag == "img") {
 
-			//use strikethrough (not supported underline instead)
+			// use strikethrough (not supported underline instead)
 			int end = bbcode.find("[", brk_end);
 			if (end == -1)
 				end = bbcode.length();
@@ -1426,7 +1371,7 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 			else if (col == "yellow")
 				color = Color::html("#FFFF00");
 			else
-				color = Color(0, 0, 0, 1); //base_color;
+				color = Color(0, 0, 0, 1); // base_color;
 
 			p_rt->push_color(color);
 			pos = brk_end + 1;
@@ -1448,7 +1393,7 @@ static void _add_text_to_rt(const String &p_bbcode, RichTextLabel *p_rt) {
 
 		} else {
 
-			p_rt->add_text("["); //ignore
+			p_rt->add_text("["); // ignore
 			pos = brk_pos + 1;
 		}
 	}
@@ -1472,7 +1417,7 @@ void EditorHelp::generate_doc() {
 	doc->generate(true);
 	DocData compdoc;
 	compdoc.load_compressed(_doc_data_compressed, _doc_data_compressed_size, _doc_data_uncompressed_size);
-	doc->merge_from(compdoc); //ensure all is up to date
+	doc->merge_from(compdoc); // ensure all is up to date
 }
 
 void EditorHelp::_notification(int p_what) {
@@ -1552,15 +1497,15 @@ EditorHelp::EditorHelp() {
 
 	EDITOR_DEF("help/sort_functions_alphabetically", true);
 
-	//class_list->connect("meta_clicked",this,"_class_list_select");
-	//class_list->set_selection_enabled(true);
+	// class_list->connect("meta_clicked",this,"_class_list_select");
+	// class_list->set_selection_enabled(true);
 
 	{
 		Panel *pc = memnew(Panel);
 		Ref<StyleBoxFlat> style(memnew(StyleBoxFlat));
 		style->set_bg_color(EditorSettings::get_singleton()->get("text_editor/background_color"));
 		pc->set_v_size_flags(SIZE_EXPAND_FILL);
-		pc->add_style_override("panel", style); //get_stylebox("normal","TextEdit"));
+		pc->add_style_override("panel", style); // get_stylebox("normal","TextEdit"));
 		vbc->add_child(pc);
 		class_desc = memnew(RichTextLabel);
 		pc->add_child(class_desc);
@@ -1621,14 +1566,14 @@ void EditorHelpBit::_meta_clicked(String p_select) {
 		String m = p_select.substr(1, p_select.length());
 
 		if (m.find(".") != -1) {
-			//must go somewhere else
+			// must go somewhere else
 
 			_go_to_help("class_method:" + m.get_slice(".", 0) + ":" + m.get_slice(".", 0));
 		} else {
 			//
 			//		if (!method_line.has(m))
 			//	return;
-			//class_desc->scroll_to_line(method_line[m]);
+			// class_desc->scroll_to_line(method_line[m]);
 		}
 	}
 }

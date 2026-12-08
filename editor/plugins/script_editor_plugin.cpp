@@ -48,7 +48,7 @@ static bool _can_open_in_editor(Script *p_script) {
 	String path = p_script->get_path();
 
 	if (path.find("::") != -1) {
-		//refuse handling this if it can't be edited
+		// refuse handling this if it can't be edited
 
 		bool valid = false;
 		for (int i = 0; i < EditorNode::get_singleton()->get_editor_data().get_edited_scene_count(); i++) {
@@ -120,7 +120,7 @@ public:
 				I = I->next();
 			}
 
-			if (O != E) { //should never heppane..
+			if (O != E) { // should never heppane..
 				cached.erase(O);
 			}
 		}
@@ -131,7 +131,7 @@ public:
 	EditorScriptCodeCompletionCache() {
 
 		max_cache_size = 128;
-		max_time_cache = 5 * 60 * 1000; //minutes, five
+		max_time_cache = 5 * 60 * 1000; // minutes, five
 	}
 };
 
@@ -247,7 +247,7 @@ Vector<String> ScriptTextEditor::get_functions() {
 
 	if (script->get_language()->validate(text, line, col, errortxt, script->get_path(), &fnc)) {
 
-		//if valid rewrite functions to latest
+		// if valid rewrite functions to latest
 		functions.clear();
 		for (List<String>::Element *E = fnc.front(); E; E = E->next()) {
 
@@ -311,7 +311,7 @@ void ScriptTextEditor::_load_theme_settings() {
 		get_text_edit()->add_keyword_color(E->get(), keyword_color);
 	}
 
-	//colorize core types
+	// colorize core types
 	Color basetype_color = EDITOR_DEF("text_editor/base_type_color", Color(0.3, 0.3, 0.0));
 
 	get_text_edit()->add_keyword_color("Vector2", basetype_color);
@@ -327,7 +327,7 @@ void ScriptTextEditor::_load_theme_settings() {
 	get_text_edit()->add_keyword_color("Rect2", basetype_color);
 	get_text_edit()->add_keyword_color("NodePath", basetype_color);
 
-	//colorize engine types
+	// colorize engine types
 	Color type_color = EDITOR_DEF("text_editor/engine_type_color", Color(0.0, 0.2, 0.4));
 
 	List<StringName> types;
@@ -342,7 +342,7 @@ void ScriptTextEditor::_load_theme_settings() {
 		get_text_edit()->add_keyword_color(n, type_color);
 	}
 
-	//colorize comments
+	// colorize comments
 	Color comment_color = EDITOR_DEF("text_editor/comment_color", Color::hex(0x797e7eff));
 	List<String> comments;
 	script->get_language()->get_comment_delimiters(&comments);
@@ -356,7 +356,7 @@ void ScriptTextEditor::_load_theme_settings() {
 		get_text_edit()->add_color_region(beg, end, comment_color, end == "");
 	}
 
-	//colorize strings
+	// colorize strings
 	Color string_color = EDITOR_DEF("text_editor/string_color", Color::hex(0x6b6f00ff));
 	List<String> strings;
 	script->get_language()->get_string_delimiters(&strings);
@@ -369,7 +369,7 @@ void ScriptTextEditor::_load_theme_settings() {
 		get_text_edit()->add_color_region(beg, end, string_color, end == "");
 	}
 
-	//colorize symbols
+	// colorize symbols
 	Color symbol_color = EDITOR_DEF("text_editor/symbol_color", Color::hex(0x005291ff));
 	get_text_edit()->set_symbol_color(symbol_color);
 }
@@ -400,7 +400,7 @@ void ScriptTextEditor::_notification(int p_what) {
 
 	if (p_what == NOTIFICATION_READY) {
 
-		//emit_signal("name_changed");
+		// emit_signal("name_changed");
 	}
 }
 
@@ -468,7 +468,7 @@ void ScriptTextEditor::_validate_script() {
 		if (!script->is_tool()) {
 			script->set_source_code(text);
 			script->update_exports();
-			//script->reload(); //will update all the variables in property editors
+			// script->reload(); //will update all the variables in property editors
 		}
 
 		functions.clear();
@@ -539,7 +539,7 @@ void ScriptEditor::_update_modified_scripts_for_external_editor(Ref<Script> p_fo
 
 		if (script->get_path() == "" || script->get_path().find("local://") != -1 || script->get_path().find("::") != -1) {
 
-			continue; //internal script, who cares, though weird
+			continue; // internal script, who cares, though weird
 		}
 
 		uint64_t last_date = script->get_last_modified_time();
@@ -739,7 +739,7 @@ void ScriptEditor::_close_tab(int p_idx) {
 	// roll back to previous tab
 	_history_back();
 
-	//remove from history
+	// remove from history
 	history.resize(history_pos + 1);
 
 	for (int i = 0; i < history.size(); i++) {
@@ -765,7 +765,7 @@ void ScriptEditor::_close_tab(int p_idx) {
 		}
 		tab_container->set_current_tab(idx);
 
-		//script_list->select(idx);
+		// script_list->select(idx);
 	}
 
 	_update_history_arrows();
@@ -841,7 +841,7 @@ void ScriptEditor::_resave_scripts(const String &p_str) {
 		Ref<Script> script = ste->get_edited_script();
 
 		if (script->get_path() == "" || script->get_path().find("local://") != -1 || script->get_path().find("::") != -1)
-			continue; //internal script, who cares
+			continue; // internal script, who cares
 
 		if (trim_trailing_whitespace_on_save) {
 			_trim_trailing_whitespace(ste->get_text_edit());
@@ -867,13 +867,13 @@ void ScriptEditor::_reload_scripts() {
 
 		if (script->get_path() == "" || script->get_path().find("local://") != -1 || script->get_path().find("::") != -1) {
 
-			continue; //internal script, who cares
+			continue; // internal script, who cares
 		}
 
 		uint64_t last_date = script->get_last_modified_time();
 		uint64_t date = FileAccess::get_modified_time(script->get_path());
 
-		//printf("last date: %lli vs date: %lli\n",last_date,date);
+		// printf("last date: %lli vs date: %lli\n",last_date,date);
 		if (last_date == date) {
 			continue;
 		}
@@ -903,7 +903,7 @@ void ScriptEditor::_res_saved_callback(const Ref<Resource> &p_res) {
 		Ref<Script> script = ste->get_edited_script();
 
 		if (script->get_path() == "" || script->get_path().find("local://") != -1 || script->get_path().find("::") != -1) {
-			continue; //internal script, who cares
+			continue; // internal script, who cares
 		}
 
 		if (script == p_res) {
@@ -946,12 +946,12 @@ bool ScriptEditor::_test_script_times_on_disk(Ref<Script> p_for_script) {
 				continue;
 
 			if (script->get_path() == "" || script->get_path().find("local://") != -1 || script->get_path().find("::") != -1)
-				continue; //internal script, who cares
+				continue; // internal script, who cares
 
 			uint64_t last_date = script->get_last_modified_time();
 			uint64_t date = FileAccess::get_modified_time(script->get_path());
 
-			//printf("last date: %lli vs date: %lli\n",last_date,date);
+			// printf("last date: %lli vs date: %lli\n",last_date,date);
 			if (last_date != date) {
 
 				TreeItem *ti = disk_changed_list->create_item(r);
@@ -961,7 +961,7 @@ bool ScriptEditor::_test_script_times_on_disk(Ref<Script> p_for_script) {
 					need_ask = true;
 				}
 				need_reload = true;
-				//r->set_metadata(0,);
+				// r->set_metadata(0,);
 			}
 		}
 	}
@@ -1307,7 +1307,7 @@ void ScriptEditor::_menu_option(int p_option) {
 				}
 				tx->end_complex_operation();
 				tx->update();
-				//tx->deselect();
+				// tx->deselect();
 
 			} break;
 			case EDIT_INDENT_RIGHT: {
@@ -1328,7 +1328,7 @@ void ScriptEditor::_menu_option(int p_option) {
 				}
 				tx->end_complex_operation();
 				tx->update();
-				//tx->deselect();
+				// tx->deselect();
 
 			} break;
 			case EDIT_CLONE_DOWN: {
@@ -1406,7 +1406,7 @@ void ScriptEditor::_menu_option(int p_option) {
 				}
 				tx->end_complex_operation();
 				tx->update();
-				//tx->deselect();
+				// tx->deselect();
 
 			} break;
 			case EDIT_COMPLETE: {
@@ -1441,7 +1441,7 @@ void ScriptEditor::_menu_option(int p_option) {
 				if (scr.is_null())
 					return;
 				scr->set_source_code(te->get_text());
-				bool soft = p_option == FILE_TOOL_RELOAD_SOFT || scr->get_instance_base_type() == "EditorPlugin"; //always soft-reload editor plugins
+				bool soft = p_option == FILE_TOOL_RELOAD_SOFT || scr->get_instance_base_type() == "EditorPlugin"; // always soft-reload editor plugins
 
 				scr->get_language()->reload_tool_script(scr, soft);
 			} break;
@@ -1722,7 +1722,7 @@ void ScriptEditor::close_builtin_scripts_from_scene(const String &p_scene) {
 			if (!script.is_valid())
 				continue;
 
-			if (script->get_path().find("::") != -1 && script->get_path().begins_with(p_scene)) { //is an internal script and belongs to scene being closed
+			if (script->get_path().find("::") != -1 && script->get_path().begins_with(p_scene)) { // is an internal script and belongs to scene being closed
 				_close_tab(i);
 				i--;
 			}
@@ -1915,7 +1915,7 @@ void ScriptEditor::_members_overview_selected(int p_idx) {
 
 void ScriptEditor::_script_selected(int p_idx) {
 
-	grab_focus_block = !Input::get_singleton()->is_mouse_button_pressed(1); //amazing hack, simply amazing
+	grab_focus_block = !Input::get_singleton()->is_mouse_button_pressed(1); // amazing hack, simply amazing
 
 	_go_to_tab(script_list->get_item_metadata(p_idx));
 	grab_focus_block = false;
@@ -2252,7 +2252,7 @@ void ScriptEditor::edit(const Ref<Script> &p_script) {
 	_save_layout();
 	ste->connect("name_changed", this, "_update_script_names");
 
-	//test for modification, maybe the script was not edited but was loaded
+	// test for modification, maybe the script was not edited but was loaded
 
 	_test_script_times_on_disk(p_script);
 	_update_modified_scripts_for_external_editor(p_script);
@@ -2277,10 +2277,10 @@ void ScriptEditor::save_all_scripts() {
 			ste->apply_code();
 
 		if (script->get_path() != "" && script->get_path().find("local://") == -1 && script->get_path().find("::") == -1) {
-			//external script, save it
+			// external script, save it
 
 			editor->save_resource(script);
-			//ResourceSaver::save(script->get_path(),script);
+			// ResourceSaver::save(script->get_path(),script);
 		}
 	}
 }
@@ -2319,7 +2319,7 @@ void ScriptEditor::_editor_stop() {
 
 void ScriptEditor::_add_callback(Object *p_obj, const String &p_function, const StringArray &p_args) {
 
-	//print_line("add callback! hohoho"); kinda sad to remove this
+	// print_line("add callback! hohoho"); kinda sad to remove this
 	ERR_FAIL_COND(!p_obj);
 	Ref<Script> script = p_obj->get_script();
 	ERR_FAIL_COND(!script.is_valid());
@@ -2337,13 +2337,13 @@ void ScriptEditor::_add_callback(Object *p_obj, const String &p_function, const 
 		String code = ste->get_text_edit()->get_text();
 		int pos = script->get_language()->find_function(p_function, code);
 		if (pos == -1) {
-			//does not exist
+			// does not exist
 			ste->get_text_edit()->deselect();
 			pos = ste->get_text_edit()->get_line_count() + 2;
 			String func = script->get_language()->make_function("", p_function, p_args);
-			//code=code+func;
+			// code=code+func;
 			ste->get_text_edit()->cursor_set_line(pos + 1);
-			ste->get_text_edit()->cursor_set_column(1000000); //none shall be that big
+			ste->get_text_edit()->cursor_set_column(1000000); // none shall be that big
 			ste->get_text_edit()->insert_text_at_cursor("\n\n" + func);
 		}
 
@@ -2864,7 +2864,7 @@ ScriptEditor::ScriptEditor(EditorNode *p_editor) {
 	debug_menu->get_popup()->add_shortcut(ED_SHORTCUT("debugger/break", TTR("Break")), DEBUG_BREAK);
 	debug_menu->get_popup()->add_shortcut(ED_SHORTCUT("debugger/continue", TTR("Continue")), DEBUG_CONTINUE);
 	debug_menu->get_popup()->add_separator();
-	//debug_menu->get_popup()->add_check_item("Show Debugger",DEBUG_SHOW);
+	// debug_menu->get_popup()->add_check_item("Show Debugger",DEBUG_SHOW);
 	debug_menu->get_popup()->add_check_shortcut(ED_SHORTCUT("debugger/keep_debugger_open", TTR("Keep Debugger Open")), DEBUG_SHOW_KEEP_OPEN);
 	debug_menu->get_popup()->connect("item_pressed", this, "_menu_option");
 
@@ -3034,7 +3034,7 @@ bool ScriptEditorPlugin::handles(Object *p_object) const {
 
 		bool valid = _can_open_in_editor(p_object->cast_to<Script>());
 
-		if (!valid) { //user tried to open it by clicking
+		if (!valid) { // user tried to open it by clicking
 			EditorNode::get_singleton()->show_warning(TTR("Built-in scripts can only be edited when the scene they belong to is loaded"));
 		}
 		return valid;
@@ -3128,9 +3128,9 @@ ScriptEditorPlugin::ScriptEditorPlugin(EditorNode *p_node) {
 	EDITOR_DEF("text_editor/script_temperature_enabled", true);
 	EDITOR_DEF("text_editor/highlight_current_script", true);
 	EDITOR_DEF("text_editor/script_temperature_history_size", 15);
-	EDITOR_DEF("text_editor/script_temperature_hot_color", Color(1, 0, 0, 0.3));
-	EDITOR_DEF("text_editor/script_temperature_cold_color", Color(0, 0, 1, 0.3));
-	EDITOR_DEF("text_editor/current_script_background_color", Color(0.81, 0.81, 0.14, 0.63));
+	EDITOR_DEF("text_editor/script_temperature_hot_color", Color::html("40f78c6c"));
+	EDITOR_DEF("text_editor/script_temperature_cold_color", Color::html("3082aaff"));
+	EDITOR_DEF("text_editor/current_script_background_color", Color::html("804c9bff"));
 	EDITOR_DEF("text_editor/group_help_pages", true);
 	EditorSettings::get_singleton()->add_property_hint(PropertyInfo(Variant::INT, "text_editor/sort_scripts_by", PROPERTY_HINT_ENUM, "Name,Path"));
 	EDITOR_DEF("text_editor/sort_scripts_by", 0);

@@ -108,12 +108,12 @@ bool EditorSettings::_get(const StringName &p_name, Variant &r_ret) const {
 
 			if (optimize_save) {
 				if (!sc->has_meta("original")) {
-					continue; //this came from settings but is not any longer used
+					continue; // this came from settings but is not any longer used
 				}
 
 				InputEvent original = sc->get_meta("original");
 				if (sc->is_shortcut(original) || (original.type == InputEvent::NONE && sc->get_shortcut().type == InputEvent::NONE))
-					continue; //not changed from default, don't save
+					continue; // not changed from default, don't save
 			}
 
 			arr.push_back(E->key());
@@ -173,7 +173,7 @@ void EditorSettings::_get_property_list(List<PropertyInfo> *p_list) const {
 		if (!E->get().name.begins_with("_") && !E->get().name.begins_with("projects/")) {
 			pinfo |= PROPERTY_USAGE_EDITOR;
 		} else {
-			pinfo |= PROPERTY_USAGE_STORAGE; //hiddens must always be saved
+			pinfo |= PROPERTY_USAGE_STORAGE; // hiddens must always be saved
 		}
 
 		PropertyInfo pi(E->get().type, E->get().name);
@@ -184,7 +184,7 @@ void EditorSettings::_get_property_list(List<PropertyInfo> *p_list) const {
 		p_list->push_back(pi);
 	}
 
-	p_list->push_back(PropertyInfo(Variant::ARRAY, "shortcuts", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NOEDITOR)); //do not edit
+	p_list->push_back(PropertyInfo(Variant::ARRAY, "shortcuts", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_NOEDITOR)); // do not edit
 }
 
 bool EditorSettings::has(String p_var) const {
@@ -219,14 +219,14 @@ Variant _EDITOR_DEF(const String &p_var, const Variant &p_default) {
 void EditorSettings::create() {
 
 	if (singleton.ptr())
-		return; //pointless
+		return; // pointless
 
 	DirAccess *dir = NULL;
 	Variant meta;
 
 	String config_path;
 	String config_dir;
-	//String config_file="editor_settings.xml";
+	// String config_file="editor_settings.xml";
 	Ref<ConfigFile> extra_config = memnew(ConfigFile);
 
 	String exe_path = OS::get_singleton()->get_executable_path().get_base_dir();
@@ -258,7 +258,7 @@ void EditorSettings::create() {
 		}
 	};
 
-	ObjectTypeDB::register_type<EditorSettings>(); //otherwise it can't be unserialized
+	ObjectTypeDB::register_type<EditorSettings>(); // otherwise it can't be unserialized
 	String config_file_path;
 
 	if (config_path != "") {
@@ -397,7 +397,7 @@ void EditorSettings::setup_language() {
 
 	String lang = get("global/editor_language");
 	if (lang == "en")
-		return; //none to do
+		return; // none to do
 
 	for (int i = 0; i < translations.size(); i++) {
 		if (translations[i]->get_locale() == lang) {
@@ -424,7 +424,7 @@ void EditorSettings::setup_network() {
 		if (ip.begins_with("fe80:0:0:0:")) // fe80::/64
 			continue;
 		if (ip == current)
-			lip = current; //so it saves
+			lip = current; // so it saves
 		if (hint != "")
 			hint += ",";
 		hint += ip;
@@ -563,7 +563,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 
 	set("scenetree_editor/duplicate_node_name_num_separator", 0);
 	hints["scenetree_editor/duplicate_node_name_num_separator"] = PropertyInfo(Variant::INT, "scenetree_editor/duplicate_node_name_num_separator", PROPERTY_HINT_ENUM, "None,Space,Underscore,Dash");
-	//set("scenetree_editor/display_old_action_buttons",false);
+	// set("scenetree_editor/display_old_action_buttons",false);
 	set("scenetree_editor/start_create_dialog_fully_expanded", false);
 	set("scenetree_editor/draw_relationship_lines", false);
 	set("scenetree_editor/relationship_line_color", Color::html("464646"));
@@ -615,8 +615,8 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 
 	set("on_save/compress_binary_resources", true);
 	set("on_save/save_modified_external_resources", true);
-	//set("on_save/save_paths_as_relative",false);
-	//set("on_save/save_paths_without_extension",false);
+	// set("on_save/save_paths_as_relative",false);
+	// set("on_save/save_paths_without_extension",false);
 
 	set("text_editor/create_signal_callbacks", true);
 
@@ -686,35 +686,36 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 
 void EditorSettings::_load_default_text_editor_theme() {
 
-	set("text_editor/background_color", Color::html("3b000000"));
-	set("text_editor/completion_background_color", Color::html("2C2A32"));
-	set("text_editor/completion_selected_color", Color::html("434244"));
-	set("text_editor/completion_existing_color", Color::html("21dfdfdf"));
-	set("text_editor/completion_scroll_color", Color::html("ffffff"));
-	set("text_editor/completion_font_color", Color::html("aaaaaa"));
-	set("text_editor/caret_color", Color::html("aaaaaa"));
-	set("text_editor/caret_background_color", Color::html("000000"));
-	set("text_editor/line_number_color", Color::html("66aaaaaa"));
-	set("text_editor/text_color", Color::html("aaaaaa"));
-	set("text_editor/text_selected_color", Color::html("000000"));
-	set("text_editor/keyword_color", Color::html("ffffb3"));
-	set("text_editor/base_type_color", Color::html("a4ffd4"));
-	set("text_editor/engine_type_color", Color::html("83d3ff"));
-	set("text_editor/function_color", Color::html("66a2ce"));
-	set("text_editor/member_variable_color", Color::html("e64e59"));
-	set("text_editor/comment_color", Color::html("676767"));
-	set("text_editor/string_color", Color::html("ef6ebe"));
-	set("text_editor/number_color", Color::html("EB9532"));
-	set("text_editor/symbol_color", Color::html("badfff"));
-	set("text_editor/selection_color", Color::html("6ca9c2"));
-	set("text_editor/brace_mismatch_color", Color(1, 0.2, 0.2));
-	set("text_editor/current_line_color", Color(0.3, 0.5, 0.8, 0.15));
-	set("text_editor/line_length_guideline_color", Color(0.3, 0.5, 0.8, 0.1));
-	set("text_editor/mark_color", Color(1.0, 0.4, 0.4, 0.4));
-	set("text_editor/breakpoint_color", Color(0.8, 0.8, 0.4, 0.2));
-	set("text_editor/word_highlighted_color", Color(0.8, 0.9, 0.9, 0.15));
-	set("text_editor/search_result_color", Color(0.05, 0.25, 0.05, 1));
-	set("text_editor/search_result_border_color", Color(0.1, 0.45, 0.1, 1));
+	// Matches the editor theme ("Nuit" palette)
+	set("text_editor/background_color", Color::html("1b1e24"));
+	set("text_editor/completion_background_color", Color::html("23272e"));
+	set("text_editor/completion_selected_color", Color::html("35588a"));
+	set("text_editor/completion_existing_color", Color::html("334c9bff"));
+	set("text_editor/completion_scroll_color", Color::html("4c9bff"));
+	set("text_editor/completion_font_color", Color::html("d7dce4"));
+	set("text_editor/caret_color", Color::html("4c9bff"));
+	set("text_editor/caret_background_color", Color::html("1b1e24"));
+	set("text_editor/line_number_color", Color::html("5a616c"));
+	set("text_editor/text_color", Color::html("d7dce4"));
+	set("text_editor/text_selected_color", Color::html("ffffff"));
+	set("text_editor/keyword_color", Color::html("c792ea"));
+	set("text_editor/base_type_color", Color::html("7fdbca"));
+	set("text_editor/engine_type_color", Color::html("82aaff"));
+	set("text_editor/function_color", Color::html("ffcb6b"));
+	set("text_editor/member_variable_color", Color::html("f07178"));
+	set("text_editor/comment_color", Color::html("5c6773"));
+	set("text_editor/string_color", Color::html("c3e88d"));
+	set("text_editor/number_color", Color::html("f78c6c"));
+	set("text_editor/symbol_color", Color::html("89ddff"));
+	set("text_editor/selection_color", Color::html("2d4a70"));
+	set("text_editor/brace_mismatch_color", Color::html("ff5370"));
+	set("text_editor/current_line_color", Color::html("0cffffff"));
+	set("text_editor/line_length_guideline_color", Color::html("14ffffff"));
+	set("text_editor/mark_color", Color::html("40ff5370"));
+	set("text_editor/breakpoint_color", Color::html("30ffcb6b"));
+	set("text_editor/word_highlighted_color", Color::html("264c9bff"));
+	set("text_editor/search_result_color", Color::html("2d4a70"));
+	set("text_editor/search_result_border_color", Color::html("4c9bff"));
 }
 
 void EditorSettings::notify_changes() {
@@ -1029,7 +1030,7 @@ void EditorSettings::_bind_methods() {
 
 EditorSettings::EditorSettings() {
 
-	//singleton=this;
+	// singleton=this;
 	last_order = 0;
 	optimize_save = true;
 	save_changed_setting = true;
@@ -1090,15 +1091,15 @@ Ref<ShortCut> ED_SHORTCUT(const String &p_path, const String &p_name, uint32_t p
 	Ref<ShortCut> sc = EditorSettings::get_singleton()->get_shortcut(p_path);
 	if (sc.is_valid()) {
 
-		sc->set_name(p_name); //keep name (the ones that come from disk have no name)
-		sc->set_meta("original", ie); //to compare against changes
+		sc->set_name(p_name); // keep name (the ones that come from disk have no name)
+		sc->set_meta("original", ie); // to compare against changes
 		return sc;
 	}
 
 	sc.instance();
 	sc->set_name(p_name);
 	sc->set_shortcut(ie);
-	sc->set_meta("original", ie); //to compare against changes
+	sc->set_meta("original", ie); // to compare against changes
 	EditorSettings::get_singleton()->add_shortcut(p_path, sc);
 
 	return sc;
