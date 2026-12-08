@@ -2103,6 +2103,14 @@ void OS_Windows::process_events() {
 		DispatchMessageW(&msg);
 	}
 
+	// minimized is set by WM_ACTIVATE and WM_SIZE. If the window is restored without the
+	// WM_SIZE that clears it (Alt+Tab back to a fullscreen window...), can_draw() stays false
+	// and nothing is rendered anymore: black screen, the sound still plays.
+	if (minimized && hWnd && !IsIconic(hWnd)) {
+		minimized = false;
+		Main::force_redraw();
+	}
+
 	process_key_events();
 
 	if (release_pressed_pending) {
